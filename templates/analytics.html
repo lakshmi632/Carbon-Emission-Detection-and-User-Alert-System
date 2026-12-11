@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoTrack — Emission Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+:root {
+    --bg-base:        #080d14;
+    --bg-card:        #111b2a;
+    --border:         rgba(0,210,180,0.12);
+    --border-bright:  rgba(0,210,180,0.38);
+    --cyan:           #00d2b4;
+    --cyan-dim:       rgba(0,210,180,0.10);
+    --amber:          #f59e0b;
+    --amber-dim:      rgba(245,158,11,0.12);
+    --red:            #ef4444;
+    --red-dim:        rgba(239,68,68,0.12);
+    --green:          #22c55e;
+    --green-dim:      rgba(34,197,94,0.12);
+    --blue:           #3b82f6;
+    --blue-dim:       rgba(59,130,246,0.12);
+    --text-primary:   #e8f0f7;
+    --text-secondary: #7a9ab5;
+    --text-muted:     #3d5a74;
+    --font-display:   'Rajdhani', sans-serif;
+    --font-body:      'DM Sans', sans-serif;
+    --font-mono:      'JetBrains Mono', monospace;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-body);background:var(--bg-base);color:var(--text-primary);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,210,180,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,210,180,0.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;top:-200px;left:-200px;width:700px;height:700px;background:radial-gradient(circle,rgba(0,210,180,0.04) 0%,transparent 70%);pointer-events:none;z-index:0}
+
+/* topbar */
+.topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:14px 36px;background:rgba(8,13,20,0.9);border-bottom:1px solid var(--border);backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--cyan),#00897b);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.brand-name{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:1px;color:var(--text-primary)}
+.brand-name span{color:var(--cyan)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.status-chip{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);background:var(--bg-card);padding:6px 12px;border-radius:20px;border:1px solid var(--border)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.user-chip{display:flex;align-items:center;gap:9px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:5px 14px 5px 6px}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#00897b);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#080d14}
+.user-name{font-size:13px;font-weight:500}
+.icon-btn{width:36px;height:36px;background:var(--bg-card);border:1px solid var(--border);border-radius:9px;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;font-size:14px;text-decoration:none;transition:all 0.2s}
+.icon-btn:hover{border-color:var(--border-bright);color:var(--cyan)}
+.icon-btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* page */
+.page-wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:52px 36px 80px}
+.page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:36px;flex-wrap:wrap;animation:fadeUp 0.5s ease both}
+.page-eyebrow{font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:8px}
+.page-title{font-family:var(--font-display);font-size:40px;font-weight:700;line-height:1.1}
+.page-title span{color:var(--cyan)}
+.page-desc{font-size:13px;color:var(--text-secondary);font-weight:300;margin-top:6px}
+.filter-wrap{display:flex;align-items:center;gap:10px}
+.filter-label{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase}
+.filter-select{font-family:var(--font-mono);font-size:12px;padding:9px 32px 9px 14px;border-radius:9px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-primary);cursor:pointer;outline:none;transition:border-color 0.2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%233d5a74' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.filter-select:focus{border-color:var(--border-bright)}
+.filter-select option{background:#111b2a}
+
+/* stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:28px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;animation:fadeUp 0.5s ease both;transition:transform 0.2s}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.s-total::before{background:var(--blue)}
+.stat-card.s-low::before{background:var(--green)}
+.stat-card.s-mod::before{background:var(--amber)}
+.stat-card.s-high::before{background:var(--red)}
+.stat-card:nth-child(1){animation-delay:.05s}
+.stat-card:nth-child(2){animation-delay:.10s}
+.stat-card:nth-child(3){animation-delay:.15s}
+.stat-card:nth-child(4){animation-delay:.20s}
+.stat-icon{font-size:18px;margin-bottom:2px}
+.stat-val{font-family:var(--font-display);font-size:38px;font-weight:700;line-height:1}
+.stat-card.s-total .stat-val{color:var(--blue)}
+.stat-card.s-low   .stat-val{color:var(--green)}
+.stat-card.s-mod   .stat-val{color:var(--amber)}
+.stat-card.s-high  .stat-val{color:var(--red)}
+.stat-label{font-family:var(--font-mono);font-size:10px;letter-spacing:1px;color:var(--text-muted);text-transform:uppercase}
+
+/* section divider */
+.section-divider{display:flex;align-items:center;gap:12px;margin-bottom:16px;font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase}
+.section-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.section-badge{font-size:10px;padding:3px 9px;border-radius:4px;background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(0,210,180,0.2);font-family:var(--font-mono)}
+
+/* chart card */
+.chart-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px;animation:fadeUp 0.5s ease both;transition:border-color 0.25s}
+.chart-card:hover{border-color:rgba(0,210,180,0.2)}
+.chart-card.car-accent{border-top:2px solid var(--cyan)}
+.chart-card.bike-accent{border-top:2px solid var(--amber)}
+.chart-card.heavy-accent{border-top:2px solid var(--blue)}
+.chart-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border);background:rgba(255,255,255,0.02);flex-wrap:wrap;gap:12px}
+.chart-title{font-family:var(--font-display);font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px}
+.ct-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px solid var(--border);flex-shrink:0}
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.chart-body{padding:22px}
+.chart-wrap{position:relative;height:300px}
+.chart-wrap-sm{position:relative;height:250px}
+.threshold-pills{display:flex;gap:8px;flex-wrap:wrap}
+.t-pill{font-family:var(--font-mono);font-size:10px;padding:3px 9px;border-radius:4px;border:1px solid;display:flex;align-items:center;gap:5px}
+.t-pill.low{background:var(--green-dim);color:var(--green);border-color:rgba(34,197,94,0.25)}
+.t-pill.mod{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.25)}
+.t-pill.high{background:var(--red-dim);color:var(--red);border-color:rgba(239,68,68,0.25)}
+
+/* two-col grid */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+@media(max-width:860px){.charts-grid{grid-template-columns:1fr}}
+
+/* distribution bars */
+.dist-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px;animation:fadeUp 0.5s ease 0.3s both}
+.dist-body{padding:22px;display:flex;flex-direction:column;gap:14px}
+.dist-row{display:flex;align-items:center;gap:14px}
+.dist-lbl{font-family:var(--font-mono);font-size:11px;width:80px;flex-shrink:0}
+.dist-track{flex:1;height:7px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden}
+.dist-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.dist-fill.green{background:linear-gradient(90deg,var(--green),rgba(34,197,94,0.5))}
+.dist-fill.amber{background:linear-gradient(90deg,var(--amber),rgba(245,158,11,0.5))}
+.dist-fill.red{background:linear-gradient(90deg,var(--red),rgba(239,68,68,0.5))}
+.dist-cnt{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);width:28px;text-align:right;flex-shrink:0}
+
+/* table */
+.table-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px;animation:fadeUp 0.5s ease 0.35s both}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border);background:rgba(255,255,255,0.02)}
+.table-title{font-family:var(--font-display);font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px}
+table.vtable{width:100%;border-collapse:collapse}
+table.vtable thead{background:rgba(0,210,180,0.03);border-bottom:1px solid var(--border)}
+table.vtable th{padding:12px 20px;text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);font-weight:500}
+table.vtable tbody tr{border-bottom:1px solid rgba(255,255,255,0.04);transition:background 0.15s}
+table.vtable tbody tr:last-child{border-bottom:none}
+table.vtable tbody tr:hover{background:rgba(0,210,180,0.025)}
+table.vtable td{padding:13px 20px;font-size:13px;vertical-align:middle}
+.vnum{font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:0.5px}
+.vtype-chip{font-family:var(--font-mono);font-size:10px;padding:3px 9px;border-radius:20px;background:var(--cyan-dim);border:1px solid var(--border);color:var(--text-secondary);text-transform:uppercase}
+.badge{font-family:var(--font-mono);font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;display:inline-block;border:1px solid}
+.badge-low{background:var(--green-dim);color:var(--green);border-color:rgba(34,197,94,0.3)}
+.badge-moderate{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.3)}
+.badge-high{background:var(--red-dim);color:var(--red);border-color:rgba(239,68,68,0.3)}
+.badge-unknown{background:rgba(255,255,255,0.05);color:var(--text-muted);border-color:var(--border)}
+.co2-val{font-family:var(--font-mono);font-size:13px;font-weight:600}
+.co2-low{color:var(--green)}
+.co2-mod{color:var(--amber)}
+.co2-high{color:var(--red)}
+
+/* empty */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 24px;gap:10px}
+.empty-icon{width:56px;height:56px;border-radius:14px;background:var(--cyan-dim);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px}
+.empty-title{font-family:var(--font-display);font-size:18px;font-weight:600;margin-top:4px}
+.empty-desc{font-size:13px;color:var(--text-secondary);font-weight:300}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:640px){
+    .page-wrap{padding:36px 16px 60px}
+    .topbar{padding:12px 16px}
+    .stats-grid{grid-template-columns:1fr 1fr}
+    .page-header{flex-direction:column;align-items:flex-start}
+    .status-chip{display:none}
+    table.vtable thead{display:none}
+    table.vtable tbody tr{display:block;background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;padding:12px 14px}
+    table.vtable td{display:block;padding:4px 0}
+    table.vtable td::before{content:attr(data-label);display:block;font-family:var(--font-mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px}
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+    <a href="{{ url_for('dashboard') }}" class="brand">
+        <div class="brand-icon">🌿</div>
+        <div class="brand-name">Eco<span>Track</span></div>
+    </a>
+    <div class="topbar-right">
+        <div class="status-chip">
+            <div class="status-dot"></div>
+            ANALYTICS ENGINE
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="icon-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="user-chip">
+            <div class="user-avatar">{{ session.get('username','U')[0] | upper }}</div>
+            <span class="user-name">{{ session.get('username','User') }}</span>
+        </div>
+        <a href="{{ url_for('logout') }}" class="icon-btn danger"><i class="fa-solid fa-arrow-right-from-bracket"></i></a>
+    </div>
+</nav>
+
+<div class="page-wrap">
+
+    <div class="page-header">
+        <div>
+            <div class="page-eyebrow">// Emission Analytics</div>
+            <div class="page-title">Trend <span>Analytics</span></div>
+            <div class="page-desc">Per-vehicle-type CO₂ analysis with correct emission thresholds</div>
+        </div>
+        <div class="filter-wrap">
+            <span class="filter-label">Period</span>
+            <form method="GET">
+                <select class="filter-select" name="period" onchange="this.form.submit()">
+                    <option value="week"  {% if period=='week'  %}selected{% endif %}>Last 7 Days</option>
+                    <option value="month" {% if period=='month' %}selected{% endif %}>Last 30 Days</option>
+                    <option value="year"  {% if period=='year'  %}selected{% endif %}>Last Year</option>
+                    <option value="all"   {% if period=='all'   %}selected{% endif %}>All Time</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="stats-grid">
+        <div class="stat-card s-total">
+            <div class="stat-icon">💨</div>
+            <div class="stat-val">{{ avg_co2 }}</div>
+            <div class="stat-label">Avg CO₂ (g/km)</div>
+        </div>
+        <div class="stat-card s-low">
+            <div class="stat-icon"><i class="fa-solid fa-leaf" style="color:var(--green)"></i></div>
+            <div class="stat-val">{{ low }}</div>
+            <div class="stat-label">Low (per-type threshold)</div>
+        </div>
+        <div class="stat-card s-mod">
+            <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation" style="color:var(--amber)"></i></div>
+            <div class="stat-val">{{ moderate }}</div>
+            <div class="stat-label">Moderate (per-type threshold)</div>
+        </div>
+        <div class="stat-card s-high">
+            <div class="stat-icon"><i class="fa-solid fa-circle-exclamation" style="color:var(--red)"></i></div>
+            <div class="stat-val">{{ high }}</div>
+            <div class="stat-label">High (per-type threshold)</div>
+        </div>
+    </div>
+
+    <!-- Trend charts -->
+    <div class="section-divider">
+        CO₂ Trend by Vehicle Type
+        <span class="section-badge">CORRECT THRESHOLDS</span>
+    </div>
+
+    {% if car_dates %}
+    <div class="chart-card car-accent" style="animation-delay:0.10s;">
+        <div class="chart-header">
+            <div class="chart-title">
+                <div class="ct-icon" style="background:var(--cyan-dim);color:var(--cyan);">🚗</div>
+                Car — CO₂ Trend
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div class="threshold-pills">
+                    <span class="t-pill low"><i class="fa-solid fa-circle" style="font-size:7px"></i> Low &lt;120</span>
+                    <span class="t-pill mod"><i class="fa-solid fa-circle" style="font-size:7px"></i> Mod 120–180</span>
+                    <span class="t-pill high"><i class="fa-solid fa-circle" style="font-size:7px"></i> High &gt;180</span>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item" style="color:rgba(245,158,11,0.8)">- - 120 g/km</div>
+                    <div class="legend-item" style="color:rgba(239,68,68,0.8)">- - 180 g/km</div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-body"><div class="chart-wrap"><canvas id="carTrendChart"></canvas></div></div>
+    </div>
+    {% endif %}
+
+    {% if bike_dates %}
+    <div class="chart-card bike-accent" style="animation-delay:0.16s;">
+        <div class="chart-header">
+            <div class="chart-title">
+                <div class="ct-icon" style="background:var(--amber-dim);color:var(--amber);">🏍️</div>
+                Motorcycle — CO₂ Trend
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div class="threshold-pills">
+                    <span class="t-pill low"><i class="fa-solid fa-circle" style="font-size:7px"></i> Low &lt;90</span>
+                    <span class="t-pill mod"><i class="fa-solid fa-circle" style="font-size:7px"></i> Mod 90–150</span>
+                    <span class="t-pill high"><i class="fa-solid fa-circle" style="font-size:7px"></i> High &gt;150</span>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item" style="color:rgba(245,158,11,0.8)">- - 90 g/km</div>
+                    <div class="legend-item" style="color:rgba(239,68,68,0.8)">- - 150 g/km</div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-body"><div class="chart-wrap"><canvas id="bikeTrendChart"></canvas></div></div>
+    </div>
+    {% endif %}
+
+    {% if heavy_dates %}
+    <div class="chart-card heavy-accent" style="animation-delay:0.22s;">
+        <div class="chart-header">
+            <div class="chart-title">
+                <div class="ct-icon" style="background:var(--blue-dim);color:var(--blue);">🚛</div>
+                Heavy Vehicle — CO₂ Trend
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div class="threshold-pills">
+                    <span class="t-pill low"><i class="fa-solid fa-circle" style="font-size:7px"></i> Low &lt;200</span>
+                    <span class="t-pill mod"><i class="fa-solid fa-circle" style="font-size:7px"></i> Mod 200–350</span>
+                    <span class="t-pill high"><i class="fa-solid fa-circle" style="font-size:7px"></i> High &gt;350</span>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item" style="color:rgba(245,158,11,0.8)">- - 200 g/km</div>
+                    <div class="legend-item" style="color:rgba(239,68,68,0.8)">- - 350 g/km</div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-body"><div class="chart-wrap"><canvas id="heavyTrendChart"></canvas></div></div>
+    </div>
+    {% endif %}
+
+    {% if not car_dates and not bike_dates and not heavy_dates %}
+    <div class="chart-card" style="margin-bottom:20px;">
+        <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <div class="empty-title">No Predictions Yet</div>
+            <div class="empty-desc">Run a vehicle prediction to start seeing CO₂ trend charts.</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Per-vehicle breakdown -->
+    {% if vehicle_labels %}
+    <div class="section-divider" style="margin-top:8px;">Vehicle Breakdown</div>
+
+    <div class="charts-grid">
+        <div class="chart-card" style="animation-delay:0.28s;margin-bottom:0;">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <div class="ct-icon" style="background:var(--cyan-dim);color:var(--cyan);"><i class="fa-solid fa-chart-bar"></i></div>
+                    Avg CO₂ per Vehicle
+                </div>
+            </div>
+            <div class="chart-body"><div class="chart-wrap-sm"><canvas id="vehicleBarChart"></canvas></div></div>
+        </div>
+        <div class="chart-card" style="animation-delay:0.32s;margin-bottom:0;">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <div class="ct-icon" style="background:var(--cyan-dim);color:var(--cyan);"><i class="fa-solid fa-circle-half-stroke"></i></div>
+                    Emission Distribution
+                </div>
+            </div>
+            <div class="chart-body"><div class="chart-wrap-sm"><canvas id="vehicleDoughnut"></canvas></div></div>
+        </div>
+    </div>
+
+    <div class="chart-card" style="animation-delay:0.34s;">
+        <div class="chart-header">
+            <div class="chart-title">
+                <div class="ct-icon" style="background:var(--cyan-dim);color:var(--cyan);"><i class="fa-solid fa-layer-group"></i></div>
+                Emission Count per Vehicle
+            </div>
+            <div class="chart-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Low</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Moderate</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>High</div>
+            </div>
+        </div>
+        <div class="chart-body"><div class="chart-wrap"><canvas id="vehicleStackedChart"></canvas></div></div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-header">
+            <div class="table-title">
+                <i class="fa-solid fa-table-list" style="color:var(--cyan);font-size:14px;"></i>
+                Vehicle Emission Summary
+            </div>
+        </div>
+        <table class="vtable">
+            <thead>
+                <tr>
+                    <th>Vehicle</th><th>Type</th><th>Predictions</th>
+                    <th>Avg CO₂</th><th>Best</th><th>Worst</th><th>Last</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicle_summary %}
+                <tr>
+                    <td data-label="Vehicle"><span class="vnum">{{ v.vehicle_number }}</span></td>
+                    <td data-label="Type">
+                        <span class="vtype-chip">
+                            {% if v.vehicle_type == 'car' %}🚗 Car
+                            {% elif v.vehicle_type == 'bike' %}🏍️ Bike
+                            {% else %}🚛 Heavy{% endif %}
+                        </span>
+                    </td>
+                    <td data-label="Predictions" style="font-family:var(--font-mono);color:var(--text-secondary);">{{ v.total }}</td>
+                    <td data-label="Avg CO₂">
+                        <span class="co2-val {% if v.avg_status=='Low' %}co2-low{% elif v.avg_status=='Moderate' %}co2-mod{% else %}co2-high{% endif %}">
+                            {{ "%.1f"|format(v.avg_co2) }} g/km
+                        </span>
+                    </td>
+                    <td data-label="Best">
+                        <span class="badge badge-{{ v.best_status | lower }}">{{ v.best_status | upper }}</span>
+                    </td>
+                    <td data-label="Worst">
+                        <span class="badge badge-{{ v.worst_status | lower }}">{{ v.worst_status | upper }}</span>
+                    </td>
+                    <td data-label="Last">
+                        {% set ls = v.last_status | lower %}
+                        <span class="badge {% if ls in ['low','moderate','high'] %}badge-{{ ls }}{% else %}badge-unknown{% endif %}">
+                            {{ v.last_status | upper }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- Distribution bars -->
+    {% set total_all = low + moderate + high %}
+    {% if total_all > 0 %}
+    <div class="dist-card">
+        <div class="chart-header">
+            <div class="chart-title">
+                <div class="ct-icon" style="background:var(--cyan-dim);color:var(--cyan);"><i class="fa-solid fa-chart-simple"></i></div>
+                Overall Emission Distribution
+            </div>
+        </div>
+        <div class="dist-body">
+            <div class="dist-row">
+                <span class="dist-lbl" style="color:var(--green)">LOW</span>
+                <div class="dist-track"><div class="dist-fill green" style="width:{{ (low/total_all*100)|round(1) }}%"></div></div>
+                <span class="dist-cnt">{{ low }}</span>
+            </div>
+            <div class="dist-row">
+                <span class="dist-lbl" style="color:var(--amber)">MODERATE</span>
+                <div class="dist-track"><div class="dist-fill amber" style="width:{{ (moderate/total_all*100)|round(1) }}%"></div></div>
+                <span class="dist-cnt">{{ moderate }}</span>
+            </div>
+            <div class="dist-row">
+                <span class="dist-lbl" style="color:var(--red)">HIGH</span>
+                <div class="dist-track"><div class="dist-fill red" style="width:{{ (high/total_all*100)|round(1) }}%"></div></div>
+                <span class="dist-cnt">{{ high }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const MONO  = "'JetBrains Mono', monospace";
+    const MUTED = "rgba(122,154,181,0.8)";
+    const GRID  = "rgba(255,255,255,0.04)";
+    const TT_BG = "#0d1a2a";
+    const TT_BD = "rgba(0,210,180,0.2)";
+
+    function ptColor(v, lo, hi) {
+        return v < lo ? "#22c55e" : v < hi ? "#f59e0b" : "#ef4444";
+    }
+
+    function buildTrend(id, dates, co2arr, statuses, lo, hi, color) {
+        const el = document.getElementById(id);
+        if (!el || !dates.length) return;
+        new Chart(el.getContext("2d"), {
+            type: "line",
+            data: {
+                labels: dates,
+                datasets: [
+                    {
+                        label: "CO₂",
+                        data: co2arr,
+                        borderColor: color,
+                        backgroundColor: color.replace("rgb(","rgba(").replace(")",",0.07)"),
+                        borderWidth: 2, fill: true, tension: 0.4,
+                        pointBackgroundColor: co2arr.map(v => ptColor(v, lo, hi)),
+                        pointBorderColor: "transparent",
+                        pointRadius: 5, pointHoverRadius: 7,
+                    },
+                    {
+                        data: dates.map(() => lo),
+                        borderColor: "rgba(245,158,11,0.5)", borderWidth: 1.5,
+                        borderDash: [6,4], fill: false, tension: 0, pointRadius: 0,
+                    },
+                    {
+                        data: dates.map(() => hi),
+                        borderColor: "rgba(239,68,68,0.5)", borderWidth: 1.5,
+                        borderDash: [6,4], fill: false, tension: 0, pointRadius: 0,
+                    },
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: TT_BG, borderColor: TT_BD, borderWidth: 1,
+                        titleFont: { family: MONO, size: 10 },
+                        bodyFont:  { family: MONO, size: 12 },
+                        callbacks: {
+                            label: ctx => ctx.datasetIndex === 0
+                                ? ` CO₂: ${ctx.parsed.y.toFixed(2)} g/km  [${statuses[ctx.dataIndex]}]`
+                                : null
+                        }
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: MUTED, font: { family: MONO, size: 10 }, maxRotation: 45, maxTicksLimit: 12 }, grid: { color: GRID } },
+                    y: { ticks: { color: MUTED, font: { family: MONO, size: 10 }, callback: v => v + " g" }, grid: { color: GRID }, suggestedMin: 0 }
+                }
+            }
+        });
+    }
+
+    /* ══ Flat variables — no dict attribute access, guaranteed safe tojson ══ */
+    const carDates     = {{ car_dates     | tojson }};
+    const carCo2       = {{ car_co2       | tojson }};
+    const carStatuses  = {{ car_statuses  | tojson }};
+
+    const bikeDates    = {{ bike_dates    | tojson }};
+    const bikeCo2      = {{ bike_co2      | tojson }};
+    const bikeStatuses = {{ bike_statuses | tojson }};
+
+    const heavyDates    = {{ heavy_dates    | tojson }};
+    const heavyCo2      = {{ heavy_co2      | tojson }};
+    const heavyStatuses = {{ heavy_statuses | tojson }};
+
+    buildTrend("carTrendChart",   carDates,   carCo2,   carStatuses,   120, 180, "rgb(0,210,180)");
+    buildTrend("bikeTrendChart",  bikeDates,  bikeCo2,  bikeStatuses,  90,  150, "rgb(245,158,11)");
+    buildTrend("heavyTrendChart", heavyDates, heavyCo2, heavyStatuses, 200, 350, "rgb(59,130,246)");
+
+    const vLabels      = {{ vehicle_labels          | tojson }};
+    const vAvgCo2      = {{ vehicle_avg_co2         | tojson }};
+    const vAvgStatuses = {{ vehicle_avg_statuses     | tojson }};
+    const vLowCnt      = {{ vehicle_low_counts      | tojson }};
+    const vModCnt      = {{ vehicle_moderate_counts | tojson }};
+    const vHighCnt     = {{ vehicle_high_counts     | tojson }};
+
+    if (!vLabels.length) return;
+
+    new Chart(document.getElementById("vehicleBarChart").getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: vLabels,
+            datasets: [{
+                data: vAvgCo2,
+                backgroundColor: vAvgStatuses.map(s => s==="High"?"rgba(239,68,68,0.7)":s==="Moderate"?"rgba(245,158,11,0.7)":"rgba(34,197,94,0.7)"),
+                borderColor:     vAvgStatuses.map(s => s==="High"?"#ef4444":s==="Moderate"?"#f59e0b":"#22c55e"),
+                borderWidth: 1, borderRadius: 6, borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { backgroundColor: TT_BG, borderColor: TT_BD, borderWidth: 1, callbacks: { label: ctx => ` Avg CO₂: ${ctx.parsed.y.toFixed(1)} g/km` } }
+            },
+            scales: {
+                x: { ticks: { color: MUTED, font: { family: MONO, size: 10 }, maxRotation: 30 }, grid: { color: GRID } },
+                y: { ticks: { color: MUTED, font: { family: MONO, size: 10 }, callback: v => v + " g" }, grid: { color: GRID }, suggestedMin: 0 }
+            }
+        }
+    });
+
+    const tLow  = vLowCnt.reduce((a,b)=>a+b,0);
+    const tMod  = vModCnt.reduce((a,b)=>a+b,0);
+    const tHigh = vHighCnt.reduce((a,b)=>a+b,0);
+
+    new Chart(document.getElementById("vehicleDoughnut").getContext("2d"), {
+        type: "doughnut",
+        data: {
+            labels: ["Low","Moderate","High"],
+            datasets: [{ data: [tLow,tMod,tHigh], backgroundColor: ["rgba(34,197,94,0.8)","rgba(245,158,11,0.8)","rgba(239,68,68,0.8)"], borderColor: ["#22c55e","#f59e0b","#ef4444"], borderWidth: 2, hoverOffset: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: "62%",
+            plugins: { legend: { position: "bottom", labels: { color: MUTED, font: { family: MONO, size: 11 }, padding: 14, usePointStyle: true, pointStyleWidth: 8 } }, tooltip: { backgroundColor: TT_BG, borderColor: TT_BD, borderWidth: 1 } }
+        }
+    });
+
+    new Chart(document.getElementById("vehicleStackedChart").getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: vLabels,
+            datasets: [
+                { label: "Low",      data: vLowCnt,  backgroundColor: "rgba(34,197,94,0.75)",  borderRadius: 0 },
+                { label: "Moderate", data: vModCnt,  backgroundColor: "rgba(245,158,11,0.75)", borderRadius: 0 },
+                { label: "High",     data: vHighCnt, backgroundColor: "rgba(239,68,68,0.75)",  borderRadius: 0 },
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { color: MUTED, font: { family: MONO, size: 11 }, padding: 14, usePointStyle: true, pointStyleWidth: 8 } }, tooltip: { backgroundColor: TT_BG, borderColor: TT_BD, borderWidth: 1 } },
+            scales: {
+                x: { stacked: true, ticks: { color: MUTED, font: { family: MONO, size: 10 }, maxRotation: 30 }, grid: { color: GRID } },
+                y: { stacked: true, ticks: { color: MUTED, font: { family: MONO, size: 10 }, callback: v => v + " preds" }, grid: { color: GRID } }
+            }
+        }
+    });
+});
+</script>
+</body>
+</html>

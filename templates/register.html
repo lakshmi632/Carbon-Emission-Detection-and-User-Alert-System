@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack — Create Account</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-base:       #080d14;
+            --bg-card:       #0d1520;
+            --border:        rgba(0,210,180,0.12);
+            --border-bright: rgba(0,210,180,0.4);
+            --cyan:          #00d2b4;
+            --cyan-dim:      rgba(0,210,180,0.10);
+            --red:           #ef4444;
+            --red-dim:       rgba(239,68,68,0.12);
+            --amber:         #f59e0b;
+            --amber-dim:     rgba(245,158,11,0.10);
+            --green:         #22c55e;
+            --green-dim:     rgba(34,197,94,0.10);
+            --text-primary:  #e8f0f7;
+            --text-secondary:#7a9ab5;
+            --text-muted:    #3d5a74;
+            --font-display:  'Rajdhani', sans-serif;
+            --font-body:     'DM Sans', sans-serif;
+            --font-mono:     'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-base);
+            font-family: var(--font-body);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+
+        /* ── Grid background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,210,180,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,210,180,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+        }
+
+        /* ── Ambient glows ── */
+        .glow-left {
+            position: fixed;
+            top: -180px; left: -180px;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(0,210,180,0.07) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .glow-right {
+            position: fixed;
+            bottom: -200px; right: -200px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(0,137,123,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ── Split layout ── */
+        .page {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            width: min(920px, 95vw);
+            min-height: 560px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+            animation: riseIn 0.6s cubic-bezier(.4,0,.2,1) both;
+        }
+
+        @keyframes riseIn {
+            from { opacity: 0; transform: translateY(24px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0)    scale(1); }
+        }
+
+        /* ══ LEFT PANEL ══ */
+        .left-panel {
+            flex: 1;
+            background: linear-gradient(160deg, #0d1e30 0%, #081420 100%);
+            padding: 52px 44px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-right: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .left-panel::before {
+            content: '';
+            position: absolute;
+            top: -60px; left: -60px;
+            width: 280px; height: 280px;
+            background: radial-gradient(circle, rgba(0,210,180,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px;
+        }
+
+        .brand-name {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .brand-name span { color: var(--cyan); }
+
+        .hero-text { position: relative; z-index: 1; }
+
+        .hero-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: 34px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .hero-title span { color: var(--cyan); }
+
+        .hero-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-weight: 300;
+            max-width: 260px;
+        }
+
+        /* ── Steps ── */
+        .steps { position: relative; z-index: 1; }
+
+        .steps-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .step:last-child { margin-bottom: 0; }
+
+        .step-num {
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            background: var(--cyan-dim);
+            border: 1px solid var(--border-bright);
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--cyan);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .step-body {}
+        .step-title  { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+        .step-detail { font-size: 12px; color: var(--text-muted); }
+
+        /* ── Step connector line ── */
+        .step-connector {
+            width: 1px; height: 12px;
+            background: var(--border);
+            margin-left: 13px;
+            margin-bottom: 4px;
+        }
+
+        /* ══ RIGHT PANEL ══ */
+        .right-panel {
+            width: 390px;
+            background: var(--bg-card);
+            padding: 52px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .form-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .form-title {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .form-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 300;
+            margin-bottom: 28px;
+        }
+
+        /* ── Alert ── */
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12.5px;
+            padding: 11px 14px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+            border: 1px solid;
+        }
+
+        .alert.error   { background: var(--red-dim);   border-color: rgba(239,68,68,0.3);  color: var(--red);   animation: shake 0.35s ease both; }
+        .alert.success { background: var(--green-dim); border-color: rgba(34,197,94,0.3);  color: var(--green); }
+        .alert.info    { background: var(--cyan-dim);  border-color: rgba(0,210,180,0.3);  color: var(--cyan);  }
+        .alert.warning { background: var(--amber-dim); border-color: rgba(245,158,11,0.3); color: var(--amber); }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25%      { transform: translateX(-5px); }
+            75%      { transform: translateX(5px); }
+        }
+
+        /* ── Fields ── */
+        .field { margin-bottom: 16px; }
+
+        .field-label {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        .field-wrap { position: relative; }
+
+        .field-icon {
+            position: absolute;
+            left: 14px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 13px;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+
+        .field-wrap:focus-within .field-icon { color: var(--cyan); }
+
+        .field-wrap input {
+            width: 100%;
+            padding: 12px 14px 12px 38px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .field-wrap input::placeholder { color: var(--text-muted); }
+
+        .field-wrap input:focus {
+            border-color: var(--border-bright);
+            background: rgba(0,210,180,0.05);
+            box-shadow: 0 0 0 3px rgba(0,210,180,0.08);
+        }
+
+        /* ── Password strength ── */
+        .pw-strength {
+            margin-top: 7px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .strength-bars {
+            display: flex;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .strength-bar {
+            flex: 1;
+            height: 3px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.07);
+            transition: background 0.3s;
+        }
+
+        .strength-bar.weak     { background: var(--red); }
+        .strength-bar.fair     { background: var(--amber); }
+        .strength-bar.good     { background: var(--cyan); }
+        .strength-bar.strong   { background: var(--green); }
+
+        .strength-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            min-width: 46px;
+            text-align: right;
+            transition: color 0.3s;
+        }
+
+        /* ── Password toggle ── */
+        .toggle-pw {
+            position: absolute;
+            right: 13px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            background: none;
+            border: none;
+            padding: 0;
+            transition: color 0.2s;
+        }
+
+        .toggle-pw:hover { color: var(--cyan); }
+
+        /* ── Hint ── */
+        .field-hint {
+            margin-top: 5px;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* ── Submit ── */
+        .btn-register {
+            width: 100%;
+            padding: 13px;
+            margin-top: 6px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            color: #060c14;
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-register::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0);
+            transition: background 0.2s;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(0,210,180,0.35);
+        }
+
+        .btn-register:hover::after { background: rgba(255,255,255,0.08); }
+        .btn-register:active { transform: translateY(0); }
+
+        /* ── Footer ── */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 22px 0 18px;
+        }
+
+        .divider-line  { flex: 1; height: 1px; background: var(--border); }
+        .divider-text  { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); letter-spacing: 1px; }
+
+        .form-footer {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .form-footer a {
+            color: var(--cyan);
+            text-decoration: none;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+
+        .form-footer a:hover { opacity: 0.75; }
+
+        .copy {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 24px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 680px) {
+            .left-panel  { display: none; }
+            .right-panel { width: 100%; padding: 40px 28px; }
+            .page        { min-height: auto; border-radius: 16px; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="glow-left"></div>
+    <div class="glow-right"></div>
+
+    <div class="page">
+
+        <!-- ══ LEFT PANEL ══ -->
+        <div class="left-panel">
+            <div class="brand">
+                <div class="brand-icon">🌿</div>
+                <div class="brand-name">Eco<span>Track</span></div>
+            </div>
+
+            <div class="hero-text">
+                <div class="hero-eyebrow">// Join the Platform</div>
+                <div class="hero-title">
+                    Start Your<br><span>Clean Drive</span><br>Journey
+                </div>
+                <div class="hero-desc">
+                    Create your free account and begin monitoring vehicle CO₂ emissions with AI-powered precision.
+                </div>
+            </div>
+
+            <div class="steps">
+                <div class="steps-label">// Getting started</div>
+
+                <div class="step">
+                    <div class="step-num">01</div>
+                    <div class="step-body">
+                        <div class="step-title">Create Account</div>
+                        <div class="step-detail">Register with a username & password</div>
+                    </div>
+                </div>
+                <div class="step-connector"></div>
+
+                <div class="step">
+                    <div class="step-num">02</div>
+                    <div class="step-body">
+                        <div class="step-title">Add Your Vehicles</div>
+                        <div class="step-detail">Register cars, bikes, or heavy vehicles</div>
+                    </div>
+                </div>
+                <div class="step-connector"></div>
+
+                <div class="step">
+                    <div class="step-num">03</div>
+                    <div class="step-body">
+                        <div class="step-title">Run Predictions</div>
+                        <div class="step-detail">Get instant AI-driven CO₂ analysis</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ RIGHT PANEL ══ -->
+        <div class="right-panel">
+            <div class="form-eyebrow">// New Registration</div>
+            <div class="form-title">Create Account</div>
+            <div class="form-subtitle">Join EcoTrack — it's free</div>
+
+            <!-- Error -->
+            {% if error %}
+            <div class="alert error">
+                <i class="fa-solid fa-circle-exclamation"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                <div class="alert {{ cat }}">
+                    <i class="fa-solid fa-circle-info"></i> {{ msg }}
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" autocomplete="off" id="regForm">
+
+                <!-- Username -->
+                <div class="field">
+                    <label class="field-label" for="username">Username</label>
+                    <div class="field-wrap">
+                        <i class="fa-solid fa-user field-icon"></i>
+                        <input
+                            id="username"
+                            type="text"
+                            name="username"
+                            placeholder="Choose a username"
+                            required
+                            autofocus
+                            minlength="3"
+                        >
+                    </div>
+                    <div class="field-hint">
+                        <i class="fa-solid fa-circle-info"></i>
+                        Minimum 3 characters
+                    </div>
+                </div>
+
+                <!-- Password -->
+                <div class="field">
+                    <label class="field-label" for="password">Password</label>
+                    <div class="field-wrap">
+                        <i class="fa-solid fa-lock field-icon"></i>
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            placeholder="Create a strong password"
+                            required
+                            minlength="6"
+                            oninput="checkStrength(this.value)"
+                        >
+                        <button type="button" class="toggle-pw" onclick="togglePw()">
+                            <i class="fa-solid fa-eye" id="pwIcon"></i>
+                        </button>
+                    </div>
+
+                    <!-- Strength meter -->
+                    <div class="pw-strength">
+                        <div class="strength-bars">
+                            <div class="strength-bar" id="bar1"></div>
+                            <div class="strength-bar" id="bar2"></div>
+                            <div class="strength-bar" id="bar3"></div>
+                            <div class="strength-bar" id="bar4"></div>
+                        </div>
+                        <div class="strength-label" id="strengthLabel">—</div>
+                    </div>
+                </div>
+
+                <!-- Confirm Password -->
+                <div class="field">
+                    <label class="field-label" for="confirm">Confirm Password</label>
+                    <div class="field-wrap">
+                        <i class="fa-solid fa-lock-open field-icon" id="confirmIcon"></i>
+                        <input
+                            id="confirm"
+                            type="password"
+                            placeholder="Re-enter your password"
+                            oninput="checkMatch()"
+                        >
+                        <button type="button" class="toggle-pw" onclick="toggleConfirm()">
+                            <i class="fa-solid fa-eye" id="confirmPwIcon"></i>
+                        </button>
+                    </div>
+                    <div class="field-hint" id="matchHint" style="display:none;"></div>
+                </div>
+
+                <button type="submit" class="btn-register" id="submitBtn">
+                    <i class="fa-solid fa-user-plus"></i>&nbsp; Create Account
+                </button>
+            </form>
+
+            <div class="divider">
+                <div class="divider-line"></div>
+                <div class="divider-text">HAVE AN ACCOUNT?</div>
+                <div class="divider-line"></div>
+            </div>
+
+            <div class="form-footer">
+                Already registered? &nbsp;
+                <a href="{{ url_for('login') }}">Sign In →</a>
+            </div>
+
+            <div class="copy">© 2026 EcoTrack · Emission Intelligence Platform</div>
+        </div>
+    </div>
+
+    <script>
+        /* ── Password show/hide ── */
+        function togglePw() {
+            const input = document.getElementById('password');
+            const icon  = document.getElementById('pwIcon');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            icon.className = input.type === 'password' ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        }
+
+        function toggleConfirm() {
+            const input = document.getElementById('confirm');
+            const icon  = document.getElementById('confirmPwIcon');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            icon.className = input.type === 'password' ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        }
+
+        /* ── Password strength ── */
+        function checkStrength(val) {
+            const bars   = [1,2,3,4].map(i => document.getElementById('bar' + i));
+            const label  = document.getElementById('strengthLabel');
+
+            // Reset
+            bars.forEach(b => { b.className = 'strength-bar'; });
+
+            if (!val) { label.textContent = '—'; label.style.color = ''; return; }
+
+            let score = 0;
+            if (val.length >= 6)                          score++;
+            if (val.length >= 10)                         score++;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val))  score++;
+            if (/[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val)) score++;
+
+            const levels = ['', 'weak', 'fair', 'good', 'strong'];
+            const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+            const colors = ['', 'var(--red)', 'var(--amber)', 'var(--cyan)', 'var(--green)'];
+
+            for (let i = 0; i < score; i++) bars[i].classList.add(levels[score]);
+            label.textContent  = labels[score]  || '—';
+            label.style.color  = colors[score] || '';
+        }
+
+        /* ── Password match ── */
+        function checkMatch() {
+            const pw      = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm').value;
+            const hint    = document.getElementById('matchHint');
+            const icon    = document.getElementById('confirmIcon');
+            const btn     = document.getElementById('submitBtn');
+
+            if (!confirm) { hint.style.display = 'none'; return; }
+
+            hint.style.display = 'flex';
+
+            if (pw === confirm) {
+                hint.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--green)"></i>
+                                  <span style="color:var(--green)">Passwords match</span>`;
+                icon.style.color = 'var(--green)';
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            } else {
+                hint.innerHTML = `<i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i>
+                                  <span style="color:var(--red)">Passwords do not match</span>`;
+                icon.style.color = 'var(--red)';
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+            }
+        }
+
+        /* ── Prevent submit if mismatch ── */
+        document.getElementById('regForm').addEventListener('submit', function(e) {
+            const pw  = document.getElementById('password').value;
+            const cfm = document.getElementById('confirm').value;
+            if (cfm && pw !== cfm) { e.preventDefault(); }
+        });
+    </script>
+</body>
+</html>

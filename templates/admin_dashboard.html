@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Emission Monitor</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --green:       #00e676;
+  --green-dim:   #00c853;
+  --green-glow:  rgba(0,230,118,0.15);
+  --amber:       #ffab00;
+  --amber-glow:  rgba(255,171,0,0.12);
+  --red:         #ff5252;
+  --red-glow:    rgba(255,82,82,0.12);
+  --blue:        #40c4ff;
+  --blue-glow:   rgba(64,196,255,0.12);
+  --purple:      #b388ff;
+  --purple-glow: rgba(179,136,255,0.12);
+  --bg:          #070e17;
+  --bg2:         #0d1a2a;
+  --bg3:         #112236;
+  --border:      rgba(255,255,255,0.07);
+  --border-lit:  rgba(0,230,118,0.3);
+  --text:        #e8f4f0;
+  --muted:       rgba(232,244,240,0.45);
+  --mono:        'Space Mono', monospace;
+  --sans:        'DM Sans', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,230,118,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,230,118,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(7,14,23,0.9);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+}
+
+.navbar {
+  max-width: 1300px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 32px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+
+.brand-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  padding: 3px 10px;
+  border-radius: 100px;
+  background: rgba(179,136,255,0.15);
+  color: var(--purple);
+  border: 1px solid rgba(179,136,255,0.3);
+}
+
+.brand-name {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--green);
+  letter-spacing: 0.04em;
+}
+
+.brand-sep { color: var(--muted); margin: 0 4px; }
+
+.nav-right { display: flex; align-items: center; gap: 12px; }
+
+.btn-back {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s, border-color 0.2s;
+}
+.btn-back:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+.btn-logout {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  background: var(--red-glow);
+  color: var(--red);
+  border: 1px solid rgba(255,82,82,0.3);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: background 0.2s;
+}
+.btn-logout:hover { background: rgba(255,82,82,0.2); }
+
+/* ── PAGE HEADER ── */
+.page-header {
+  max-width: 1300px;
+  margin: auto;
+  padding: 28px 32px 24px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.page-title {
+  font-family: var(--mono);
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title .icon {
+  width: 38px; height: 38px;
+  background: var(--purple-glow);
+  border: 1px solid rgba(179,136,255,0.3);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.page-sub {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-left: 50px;
+}
+
+.live-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--green);
+  padding: 6px 12px;
+  background: var(--green-glow);
+  border: 1px solid rgba(0,230,118,0.25);
+  border-radius: 100px;
+}
+
+.live-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* ── CONTAINER ── */
+.container {
+  max-width: 1300px;
+  margin: auto;
+  padding: 0 32px 80px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── STAT CARDS ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: fadeUp 0.5s ease both;
+  transition: border-color 0.25s, transform 0.2s;
+}
+.stat-card:hover { border-color: rgba(255,255,255,0.14); transform: translateY(-2px); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.stat-card:nth-child(1) { border-top: 2px solid var(--blue);   animation-delay: 0.04s; }
+.stat-card:nth-child(2) { border-top: 2px solid var(--purple); animation-delay: 0.08s; }
+.stat-card:nth-child(3) { border-top: 2px solid var(--green);  animation-delay: 0.12s; }
+.stat-card:nth-child(4) { border-top: 2px solid var(--amber);  animation-delay: 0.16s; }
+.stat-card:nth-child(5) { border-top: 2px solid var(--red);    animation-delay: 0.20s; }
+
+.stat-icon { font-size: 18px; margin-bottom: 2px; }
+
+.stat-value {
+  font-family: var(--mono);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-card:nth-child(1) .stat-value { color: var(--blue); }
+.stat-card:nth-child(2) .stat-value { color: var(--purple); }
+.stat-card:nth-child(3) .stat-value { color: var(--green); }
+.stat-card:nth-child(4) .stat-value { color: var(--amber); }
+.stat-card:nth-child(5) .stat-value { color: var(--red); }
+
+.stat-label { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+
+/* ── GRID ROW ── */
+.grid-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 20px;
+}
+
+@media (max-width: 900px) { .grid-row { grid-template-columns: 1fr; } }
+
+/* ── CHART / TABLE CARDS ── */
+.chart-card, .table-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: fadeUp 0.5s ease 0.22s both;
+  transition: border-color 0.25s;
+}
+.table-card { animation-delay: 0.26s; }
+.table-card + .table-card { animation-delay: 0.32s; }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+
+.card-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.card-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.card-body { padding: 20px; }
+
+.chart-container { position: relative; height: 260px; }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; }
+
+thead {
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  padding: 11px 16px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+td { padding: 11px 16px; font-size: 13px; vertical-align: middle; }
+
+.uid { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+.role-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 9px;
+  border-radius: 100px;
+  letter-spacing: 0.07em;
+}
+.role-admin { background: var(--purple-glow); color: var(--purple); border: 1px solid rgba(179,136,255,0.3); }
+.role-user  { background: var(--bg3);         color: var(--muted);  border: 1px solid var(--border); }
+
+.type-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 100px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  padding: 3px 10px;
+  border-radius: 100px;
+  display: inline-block;
+}
+.badge-low      { background: var(--green-glow); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.badge-moderate { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+.badge-high     { background: var(--red-glow);   color: var(--red);   border: 1px solid rgba(255,82,82,0.3); }
+
+.co2-val { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.co2-low      { color: var(--green); }
+.co2-moderate { color: var(--amber); }
+.co2-high     { color: var(--red); }
+
+.date-cell { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ── SECTION LABEL ── */
+.section-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: -8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+@media (max-width: 640px) {
+  .navbar, .page-header, .container { padding-left: 16px; padding-right: 16px; }
+  .page-header { flex-direction: column; align-items: flex-start; }
+
+  table, thead, tbody, th, td, tr { display: block; }
+  thead { display: none; }
+  tbody tr {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 0 0 10px;
+    padding: 12px 14px;
+  }
+  td { padding: 5px 0; font-size: 13px; }
+  td::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <nav class="navbar">
+    <div class="brand">
+      <span class="brand-name">EMISSION_MONITOR</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-badge">ADMIN</span>
+    </div>
+    <div class="nav-right">
+      <a href="{{ url_for('dashboard') }}" class="btn-back">← User View</a>
+      <a href="{{ url_for('logout') }}" class="btn-logout">LOGOUT</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ── PAGE HEADER ── -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      <div class="icon">👑</div>
+      System Overview
+    </h1>
+    <p class="page-sub">Monitor users and system-wide emission statistics</p>
+  </div>
+  <div class="live-tag">
+    <div class="live-dot"></div>
+    LIVE
+  </div>
+</div>
+
+<!-- ── CONTENT ── -->
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value">{{ total_users }}</div>
+      <div class="stat-label">Total Users</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔬</div>
+      <div class="stat-value">{{ total_predictions }}</div>
+      <div class="stat-label">Total Predictions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value">{{ low_count }}</div>
+      <div class="stat-label">Low Emissions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-value">{{ moderate_count }}</div>
+      <div class="stat-label">Moderate Emissions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔴</div>
+      <div class="stat-value">{{ high_count }}</div>
+      <div class="stat-label">High Emissions</div>
+    </div>
+  </div>
+
+  <!-- CHART + USERS SIDE BY SIDE -->
+  <div class="grid-row">
+
+    <div class="chart-card">
+      <div class="card-head">
+        <div class="card-title">📊 Emission Distribution</div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="adminChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="card-head">
+        <div class="card-title">👥 Registered Users</div>
+        <span class="card-count">{{ users | length }} total</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td data-label="ID"><span class="uid">#{{ u['id'] }}</span></td>
+            <td data-label="Username">{{ u['username'] }}</td>
+            <td data-label="Role">
+              <span class="role-chip {{ 'role-admin' if u['role'] == 'admin' else 'role-user' }}">
+                {{ u['role'] | upper }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- RECENT PREDICTIONS -->
+  <div class="section-label">Recent Predictions</div>
+
+  <div class="table-card">
+    <div class="card-head">
+      <div class="card-title">🕐 Last 10 Predictions</div>
+      <span class="card-count">system-wide</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Type</th>
+          <th>Make</th>
+          <th>Model</th>
+          <th>CO₂ (g/km)</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in recent_predictions %}
+        <tr>
+          <td data-label="User"><strong>{{ p['username'] }}</strong></td>
+          <td data-label="Type"><span class="type-chip">{{ p['vehicle_type'] }}</span></td>
+          <td data-label="Make">{{ p['make'] or '—' }}</td>
+          <td data-label="Model">{{ p['model'] or '—' }}</td>
+          <td data-label="CO₂">
+            <span class="co2-val
+              {% if p['status'] == 'Low' %} co2-low
+              {% elif p['status'] == 'Moderate' %} co2-moderate
+              {% else %} co2-high{% endif %}">
+              {{ "%.2f" | format(p['co2']) }}
+            </span>
+          </td>
+          <td data-label="Status">
+            {% if p['status'] == 'Low' %}
+              <span class="badge badge-low">LOW</span>
+            {% elif p['status'] == 'Moderate' %}
+              <span class="badge badge-moderate">MODERATE</span>
+            {% else %}
+              <span class="badge badge-high">HIGH</span>
+            {% endif %}
+          </td>
+          <td data-label="Date"><span class="date-cell">{{ p['date'] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+new Chart(document.getElementById("adminChart"), {
+  type: "doughnut",
+  data: {
+    labels: ["Low", "Moderate", "High"],
+    datasets: [{
+      data: [{{ low_count }}, {{ moderate_count }}, {{ high_count }}],
+      backgroundColor: ["rgba(0,230,118,0.8)", "rgba(255,171,0,0.8)", "rgba(255,82,82,0.8)"],
+      borderColor:     ["#00e676", "#ffab00", "#ff5252"],
+      borderWidth: 2,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: "65%",
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: {
+          color: "rgba(232,244,240,0.6)",
+          font: { family: "'Space Mono', monospace", size: 11 },
+          padding: 16,
+          usePointStyle: true,
+          pointStyleWidth: 8,
+        }
+      },
+      tooltip: {
+        backgroundColor: "#0d1a2a",
+        borderColor: "rgba(255,255,255,0.1)",
+        borderWidth: 1,
+        titleFont: { family: "'Space Mono', monospace", size: 11 },
+        bodyFont:  { family: "'Space Mono', monospace", size: 12 },
+      }
+    }
+  }
+});
+</script>
+
+</body>
+</html>

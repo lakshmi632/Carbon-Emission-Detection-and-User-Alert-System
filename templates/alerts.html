@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Emission Reports | Emission Monitor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --green:       #00e676;
+  --green-dim:   #00c853;
+  --green-glow:  rgba(0,230,118,0.15);
+  --amber:       #ffab00;
+  --amber-glow:  rgba(255,171,0,0.15);
+  --red:         #ff5252;
+  --red-glow:    rgba(255,82,82,0.15);
+  --blue:        #40c4ff;
+  --bg:          #070e17;
+  --bg2:         #0d1a2a;
+  --bg3:         #112236;
+  --border:      rgba(255,255,255,0.07);
+  --border-lit:  rgba(0,230,118,0.35);
+  --text:        #e8f4f0;
+  --muted:       rgba(232,244,240,0.45);
+  --mono:        'Space Mono', monospace;
+  --sans:        'DM Sans', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── BG GRID ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,230,118,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,230,118,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(7,14,23,0.85);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+}
+
+.navbar {
+  max-width: 1100px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+.brand-name {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--green);
+  letter-spacing: 0.05em;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green-dim), var(--blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bg);
+}
+
+.btn-logout {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.btn-logout:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+
+/* ── NAV BREADCRUMB ── */
+.breadcrumb {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px 32px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  position: relative;
+  z-index: 1;
+}
+
+.breadcrumb a { color: var(--green-dim); text-decoration: none; }
+.breadcrumb a:hover { color: var(--green); }
+.breadcrumb span { opacity: 0.4; }
+
+/* ── PAGE TITLE ── */
+.page-header {
+  max-width: 1100px;
+  margin: auto;
+  padding: 28px 32px 36px;
+  position: relative;
+  z-index: 1;
+}
+
+.page-title {
+  font-family: var(--mono);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title .icon {
+  width: 40px; height: 40px;
+  background: var(--green-glow);
+  border: 1px solid var(--border-lit);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.page-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  padding-left: 52px;
+}
+
+/* ── CONTENT WRAPPER ── */
+.wrapper {
+  max-width: 1100px;
+  margin: auto;
+  padding: 0 32px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── LATEST REPORT ── */
+.latest-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.latest-label::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.report-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  transition: border-color 0.3s;
+  animation: fadeUp 0.5s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.report-card:hover { border-color: rgba(0,230,118,0.2); }
+
+.report-card.is-latest {
+  border-color: var(--border-lit);
+  box-shadow: 0 0 40px rgba(0,230,118,0.06);
+}
+
+/* ── REPORT HEADER BAR ── */
+.report-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.report-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* STATUS BADGE — parsed from report text */
+.badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 100px;
+}
+
+.badge-low      { background: var(--green-glow);  color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.badge-moderate { background: var(--amber-glow);  color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+.badge-high     { background: var(--red-glow);    color: var(--red);   border: 1px solid rgba(255,82,82,0.3); }
+.badge-stable   { background: var(--green-glow);  color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.badge-warning  { background: var(--amber-glow);  color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+.badge-critical { background: var(--red-glow);    color: var(--red);   border: 1px solid rgba(255,82,82,0.3); }
+
+/* ── REPORT BODY ── */
+.report-body {
+  padding: 24px 22px;
+}
+
+/* parsed sections */
+.report-sections {
+  display: grid;
+  gap: 20px;
+}
+
+.section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section-heading {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.kv-item {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.kv-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.kv-value {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.kv-value.green { color: var(--green); }
+.kv-value.amber { color: var(--amber); }
+.kv-value.red   { color: var(--red);   }
+
+.text-block {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: rgba(232,244,240,0.75);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+/* fallback raw pre */
+.raw-pre {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: rgba(232,244,240,0.7);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── REPORT FOOTER ── */
+.report-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-dash {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  background: var(--green-glow);
+  color: var(--green);
+  border: 1px solid var(--border-lit);
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.btn-dash:hover {
+  background: rgba(0,230,118,0.25);
+  box-shadow: 0 0 20px rgba(0,230,118,0.1);
+}
+
+/* ── HISTORY SECTION ── */
+.history-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 36px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 80px 40px;
+  background: var(--bg2);
+  border: 1px dashed var(--border);
+  border-radius: 20px;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+.empty-title {
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.empty-sub {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 340px;
+  margin: 0 auto 24px;
+  line-height: 1.6;
+}
+
+.btn-predict {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  text-decoration: none;
+  font-weight: 700;
+  display: inline-block;
+  transition: opacity 0.2s;
+}
+
+.btn-predict:hover { opacity: 0.85; }
+
+/* ── STAGGER ANIMATIONS ── */
+.report-card:nth-child(1) { animation-delay: 0.05s; }
+.report-card:nth-child(2) { animation-delay: 0.1s; }
+.report-card:nth-child(3) { animation-delay: 0.15s; }
+.report-card:nth-child(4) { animation-delay: 0.2s; }
+.report-card:nth-child(5) { animation-delay: 0.25s; }
+
+@media (max-width: 640px) {
+  .navbar, .breadcrumb, .page-header, .wrapper { padding-left: 16px; padding-right: 16px; }
+  .kv-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <nav class="navbar">
+    <a href="{{ url_for('dashboard') }}" class="brand">
+      <div class="brand-dot"></div>
+      <span class="brand-name">EMISSION_MONITOR</span>
+    </a>
+    <div class="nav-actions">
+      <div class="chip">
+        <div class="avatar">
+          {{ session.get('username', 'U')[0].upper() }}
+        </div>
+        <span>{{ session.get('username', 'User') }}</span>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn-logout">LOGOUT</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ── BREADCRUMB ── -->
+<div class="breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>AI Emission Reports</span>
+</div>
+
+<!-- ── PAGE TITLE ── -->
+<div class="page-header">
+  <h1 class="page-title">
+    <div class="icon">📋</div>
+    AI Emission Reports
+  </h1>
+  <p class="page-sub">AI-generated analysis from your vehicle emission predictions</p>
+</div>
+
+<!-- ── CONTENT ── -->
+<div class="wrapper">
+
+  {% if last_report %}
+
+    <!-- LATEST -->
+    <div class="latest-label">Latest Report</div>
+
+    <div class="report-card is-latest" id="latest">
+      <div class="report-meta">
+        <span class="report-date">🕐 {{ last_report['date'] }}</span>
+        {% set msg = last_report['message'] %}
+        {% if 'Status       : High' in msg or 'Priority     : CRITICAL' in msg %}
+          <span class="badge badge-critical">CRITICAL</span>
+        {% elif 'Status       : Moderate' in msg or 'Priority     : WARNING' in msg %}
+          <span class="badge badge-warning">WARNING</span>
+        {% else %}
+          <span class="badge badge-stable">STABLE</span>
+        {% endif %}
+      </div>
+
+      <div class="report-body">
+        <div class="report-sections">
+
+          <!-- KV summary parsed from structured text -->
+          {% set lines = last_report['message'].split('\n') %}
+          <div class="section-block">
+            <div class="section-heading">Summary</div>
+            <div class="kv-grid">
+              {% for line in lines %}
+                {% if 'Vehicle Type' in line %}
+                  <div class="kv-item">
+                    <div class="kv-label">Vehicle Type</div>
+                    <div class="kv-value">{{ line.split(':')[1].strip() if ':' in line else '—' }}</div>
+                  </div>
+                {% elif 'CO₂ Level' in line %}
+                  {% set co2_val = line.split(':')[1].strip() if ':' in line else '—' %}
+                  <div class="kv-item">
+                    <div class="kv-label">CO₂ Level</div>
+                    <div class="kv-value
+                      {% if 'High' in last_report['message'] and 'Status       : High' in last_report['message'] %} red
+                      {% elif 'Moderate' in last_report['message'] and 'Status       : Moderate' in last_report['message'] %} amber
+                      {% else %} green{% endif %}">
+                      {{ co2_val }}
+                    </div>
+                  </div>
+                {% elif line.startswith('Status') %}
+                  <div class="kv-item">
+                    <div class="kv-label">Status</div>
+                    <div class="kv-value
+                      {% if 'High' in line %} red
+                      {% elif 'Moderate' in line %} amber
+                      {% else %} green{% endif %}">
+                      {{ line.split(':')[1].strip() if ':' in line else '—' }}
+                    </div>
+                  </div>
+                {% elif line.startswith('Priority') %}
+                  <div class="kv-item">
+                    <div class="kv-label">Priority</div>
+                    <div class="kv-value
+                      {% if 'CRITICAL' in line %} red
+                      {% elif 'WARNING' in line %} amber
+                      {% else %} green{% endif %}">
+                      {{ line.split(':')[1].strip() if ':' in line else '—' }}
+                    </div>
+                  </div>
+                {% elif line.startswith('Improvement') %}
+                  <div class="kv-item">
+                    <div class="kv-label">Improvement Target</div>
+                    <div class="kv-value amber">{{ line.split(':')[1].strip() if ':' in line else '—' }}</div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Explanation -->
+          {% set raw = last_report['message'] %}
+          {% if 'Explanation:' in raw and 'Suggestions:' in raw %}
+            {% set expl = raw.split('Explanation:')[1].split('Suggestions:')[0].strip() %}
+            {% set sugg = raw.split('Suggestions:')[1].strip() %}
+
+            <div class="section-block">
+              <div class="section-heading">Explanation</div>
+              <div class="text-block">{{ expl }}</div>
+            </div>
+
+            <div class="section-block">
+              <div class="section-heading">Suggestions</div>
+              <div class="text-block">
+                {% for s in sugg.split(' | ') %}
+                  {% if s.strip() %}
+                    <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;">
+                      <span style="color:var(--green);margin-top:2px;flex-shrink:0;">›</span>
+                      <span>{{ s.strip() }}</span>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+
+          {% else %}
+            <!-- Fallback: raw pre -->
+            <div class="section-block">
+              <div class="section-heading">Full Report</div>
+              <div class="text-block">
+                <pre class="raw-pre">{{ last_report['message'] }}</pre>
+              </div>
+            </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+      <div class="report-footer">
+        <a href="{{ url_for('dashboard') }}" class="btn-dash">← Back to Dashboard</a>
+        <a href="{{ url_for('vehicle_select') }}" class="btn-dash">New Prediction →</a>
+      </div>
+    </div>
+
+    <!-- ── PREVIOUS REPORTS ── -->
+    {% if previous_reports %}
+
+      <div class="history-label">Previous Reports ({{ previous_reports | length }})</div>
+
+      {% for r in previous_reports %}
+        <div class="report-card" style="animation-delay: {{ loop.index * 0.06 }}s">
+
+          <div class="report-meta">
+            <span class="report-date">🕐 {{ r['date'] }}</span>
+            {% if 'Status       : High' in r['message'] or 'Priority     : CRITICAL' in r['message'] %}
+              <span class="badge badge-critical">CRITICAL</span>
+            {% elif 'Status       : Moderate' in r['message'] or 'Priority     : WARNING' in r['message'] %}
+              <span class="badge badge-warning">WARNING</span>
+            {% else %}
+              <span class="badge badge-stable">STABLE</span>
+            {% endif %}
+          </div>
+
+          <div class="report-body">
+            {% if 'Explanation:' in r['message'] and 'Suggestions:' in r['message'] %}
+              {% set expl = r['message'].split('Explanation:')[1].split('Suggestions:')[0].strip() %}
+              {% set sugg = r['message'].split('Suggestions:')[1].strip() %}
+
+              <div class="report-sections">
+                <!-- KV mini-row -->
+                {% set lines = r['message'].split('\n') %}
+                <div class="kv-grid">
+                  {% for line in lines %}
+                    {% if 'Vehicle Type' in line %}
+                      <div class="kv-item">
+                        <div class="kv-label">Vehicle Type</div>
+                        <div class="kv-value">{{ line.split(':')[1].strip() if ':' in line else '—' }}</div>
+                      </div>
+                    {% elif 'CO₂ Level' in line %}
+                      <div class="kv-item">
+                        <div class="kv-label">CO₂ Level</div>
+                        <div class="kv-value">{{ line.split(':')[1].strip() if ':' in line else '—' }}</div>
+                      </div>
+                    {% elif line.startswith('Status') %}
+                      <div class="kv-item">
+                        <div class="kv-label">Status</div>
+                        <div class="kv-value
+                          {% if 'High' in line %} red
+                          {% elif 'Moderate' in line %} amber
+                          {% else %} green{% endif %}">
+                          {{ line.split(':')[1].strip() if ':' in line else '—' }}
+                        </div>
+                      </div>
+                    {% elif line.startswith('Priority') %}
+                      <div class="kv-item">
+                        <div class="kv-label">Priority</div>
+                        <div class="kv-value
+                          {% if 'CRITICAL' in line %} red
+                          {% elif 'WARNING' in line %} amber
+                          {% else %} green{% endif %}">
+                          {{ line.split(':')[1].strip() if ':' in line else '—' }}
+                        </div>
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+
+                <div class="section-block">
+                  <div class="section-heading">Explanation</div>
+                  <div class="text-block">{{ expl }}</div>
+                </div>
+
+                <div class="section-block">
+                  <div class="section-heading">Suggestions</div>
+                  <div class="text-block">
+                    {% for s in sugg.split(' | ') %}
+                      {% if s.strip() %}
+                        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;">
+                          <span style="color:var(--green);margin-top:2px;flex-shrink:0;">›</span>
+                          <span>{{ s.strip() }}</span>
+                        </div>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+            {% else %}
+              <pre class="raw-pre">{{ r['message'] }}</pre>
+            {% endif %}
+          </div>
+
+        </div>
+      {% endfor %}
+
+    {% endif %}
+
+  {% else %}
+
+    <!-- ── EMPTY STATE ── -->
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">No reports yet</div>
+      <p class="empty-sub">Run a vehicle prediction to generate your first AI emission analysis report.</p>
+      <a href="{{ url_for('vehicle_select') }}" class="btn-predict">Run Prediction →</a>
+    </div>
+
+  {% endif %}
+
+</div>
+
+</body>
+</html>

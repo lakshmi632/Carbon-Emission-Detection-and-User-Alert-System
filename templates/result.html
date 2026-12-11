@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prediction Result | Emission Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --green:       #00e676;
+  --green-dim:   #00c853;
+  --green-glow:  rgba(0,230,118,0.15);
+  --amber:       #ffab00;
+  --amber-glow:  rgba(255,171,0,0.12);
+  --red:         #ff5252;
+  --red-glow:    rgba(255,82,82,0.12);
+  --blue:        #40c4ff;
+  --bg:          #070e17;
+  --bg2:         #0d1a2a;
+  --bg3:         #112236;
+  --border:      rgba(255,255,255,0.07);
+  --text:        #e8f4f0;
+  --muted:       rgba(232,244,240,0.45);
+  --mono:        'Space Mono', monospace;
+  --sans:        'DM Sans', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,230,118,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,230,118,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── STATUS-BASED ACCENT ── */
+body.status-low    { --accent: var(--green); --accent-glow: var(--green-glow); --accent-border: rgba(0,230,118,0.35); }
+body.status-moderate { --accent: var(--amber); --accent-glow: var(--amber-glow); --accent-border: rgba(255,171,0,0.35); }
+body.status-high   { --accent: var(--red);   --accent-glow: var(--red-glow);   --accent-border: rgba(255,82,82,0.35); }
+
+/* ── HEADER ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(7,14,23,0.88);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+}
+
+.navbar {
+  max-width: 1100px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+.brand-name {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--green);
+  letter-spacing: 0.05em;
+}
+
+.nav-actions { display: flex; align-items: center; gap: 12px; }
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 13px;
+}
+
+.avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green-dim), var(--blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bg);
+}
+
+.btn-logout {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s, border-color 0.2s;
+}
+.btn-logout:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+
+/* ── BREADCRUMB ── */
+.breadcrumb {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px 32px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  position: relative;
+  z-index: 1;
+}
+.breadcrumb a { color: var(--green-dim); text-decoration: none; }
+.breadcrumb a:hover { color: var(--green); }
+.breadcrumb span { opacity: 0.4; }
+
+/* ── WRAPPER ── */
+.wrapper {
+  max-width: 860px;
+  margin: auto;
+  padding: 32px 32px 80px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── HERO RESULT CARD ── */
+.result-hero {
+  background: var(--bg2);
+  border: 1px solid var(--accent-border, var(--border));
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 0 60px var(--accent-glow, transparent);
+  animation: fadeUp 0.5s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vehicle-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vehicle-name {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.priority-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 5px 14px;
+  border-radius: 100px;
+}
+
+.priority-stable   { background: var(--green-glow); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.priority-warning  { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+.priority-critical { background: var(--red-glow);   color: var(--red);   border: 1px solid rgba(255,82,82,0.3); }
+
+.hero-body {
+  padding: 48px 28px 36px;
+  text-align: center;
+}
+
+.co2-display {
+  font-family: var(--mono);
+  font-size: clamp(52px, 10vw, 80px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent, var(--text));
+  text-shadow: 0 0 40px var(--accent-glow, transparent);
+  margin-bottom: 6px;
+  animation: countUp 0.8s ease both;
+}
+
+@keyframes countUp {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.co2-unit {
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  letter-spacing: 0.08em;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 100px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.status-low      { background: var(--green-glow); color: var(--green); border: 1px solid rgba(0,230,118,0.35); }
+.status-moderate { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(255,171,0,0.35); }
+.status-high     { background: var(--red-glow);   color: var(--red);   border: 1px solid rgba(255,82,82,0.35); }
+
+/* ── IMPROVEMENT METER ── */
+.improvement-wrap {
+  margin-top: 28px;
+  padding: 0 20px;
+}
+
+.improvement-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+.improvement-track {
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.improvement-fill {
+  height: 100%;
+  border-radius: 100px;
+  background: linear-gradient(90deg, var(--green-dim), var(--amber));
+  box-shadow: 0 0 10px rgba(0,230,118,0.4);
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ── SECTION CARDS ── */
+.section-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: fadeUp 0.5s ease both;
+  transition: border-color 0.3s;
+}
+.section-card:hover { border-color: rgba(255,255,255,0.13); }
+
+.section-card:nth-child(2) { animation-delay: 0.1s; }
+.section-card:nth-child(3) { animation-delay: 0.18s; }
+.section-card:nth-child(4) { animation-delay: 0.26s; }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+
+.section-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.section-icon.blue   { background: rgba(64,196,255,0.12); }
+.section-icon.green  { background: var(--green-glow); }
+
+.section-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.section-body {
+  padding: 22px;
+}
+
+/* Explanation list */
+.expl-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expl-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(232,244,240,0.75);
+  padding: 12px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.expl-list li::before {
+  content: '›';
+  color: var(--blue);
+  font-size: 18px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+/* Suggestions list */
+.sugg-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: sugg;
+}
+
+.sugg-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(232,244,240,0.75);
+  padding: 12px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  counter-increment: sugg;
+}
+
+.sugg-list li::before {
+  content: counter(sugg, decimal-leading-zero);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--green);
+  flex-shrink: 0;
+  margin-top: 2px;
+  opacity: 0.7;
+}
+
+/* ── FOOTER ACTIONS ── */
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: opacity 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary:hover { opacity: 0.85; }
+
+.btn-secondary {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s, border-color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-secondary:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+@media (max-width: 640px) {
+  .navbar, .breadcrumb, .wrapper { padding-left: 16px; padding-right: 16px; }
+  .co2-display { font-size: 56px; }
+  .improvement-wrap { padding: 0; }
+}
+</style>
+</head>
+
+{# Set status class for accent colouring #}
+{% set status_class = 'status-low' if status == 'Low' else ('status-moderate' if status == 'Moderate' else 'status-high') %}
+
+<body class="{{ 'status-low' if status == 'Low' else ('status-moderate' if status == 'Moderate' else 'status-high') }}">
+
+<!-- ── HEADER ── -->
+<header>
+  <nav class="navbar">
+    <a href="{{ url_for('dashboard') }}" class="brand">
+      <div class="brand-dot"></div>
+      <span class="brand-name">EMISSION_MONITOR</span>
+    </a>
+    <div class="nav-actions">
+      <div class="chip">
+        <div class="avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+        <span>{{ session.get('username', 'User') }}</span>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn-logout">LOGOUT</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ── BREADCRUMB ── -->
+<div class="breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <a href="{{ url_for('vehicle_select') }}">Predict</a>
+  <span>/</span>
+  <span>Result</span>
+</div>
+
+<!-- ── CONTENT ── -->
+<div class="wrapper">
+
+  <!-- HERO CARD -->
+  <div class="result-hero">
+    <div class="hero-top">
+      <div>
+        <div class="vehicle-label">Vehicle · {{ vehicle_type | upper }}</div>
+        <div class="vehicle-name">{{ make }} {{ model }}</div>
+      </div>
+      <div class="priority-badge
+        {% if priority == 'CRITICAL' %} priority-critical
+        {% elif priority == 'WARNING' %} priority-warning
+        {% else %} priority-stable{% endif %}">
+        {{ priority }}
+      </div>
+    </div>
+
+    <div class="hero-body">
+      <div class="co2-display">{{ co2 }}</div>
+      <div class="co2-unit">g/km CO₂</div>
+
+      <div class="status-chip
+        {% if status == 'Low' %} status-low
+        {% elif status == 'Moderate' %} status-moderate
+        {% else %} status-high{% endif %}">
+        <span>{% if status == 'Low' %}✅{% elif status == 'Moderate' %}⚠️{% else %}🔴{% endif %}</span>
+        {{ status }} Emission
+      </div>
+
+      <!-- IMPROVEMENT METER -->
+      {% if improvement and improvement > 0 %}
+      <div class="improvement-wrap">
+        <div class="improvement-label">
+          <span>IMPROVEMENT POTENTIAL</span>
+          <span>{{ improvement }}%</span>
+        </div>
+        <div class="improvement-track">
+          <div class="improvement-fill" id="improvBar" style="width: 0%"></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- EXPLANATION -->
+  <div class="section-card">
+    <div class="section-head">
+      <div class="section-icon blue">🔬</div>
+      <div class="section-title">Emission Analysis</div>
+    </div>
+    <div class="section-body">
+      <ul class="expl-list">
+        {% for e in explanation %}
+          <li>{{ e }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- SUGGESTIONS -->
+  <div class="section-card">
+    <div class="section-head">
+      <div class="section-icon green">💡</div>
+      <div class="section-title">Recommended Reduction Strategies</div>
+    </div>
+    <div class="section-body">
+      <ul class="sugg-list">
+        {% for tip in suggestions %}
+          <li>{{ tip }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <a href="{{ url_for('dashboard') }}" class="btn-primary">← Dashboard</a>
+    <a href="{{ url_for('vehicle_select') }}" class="btn-secondary">New Prediction →</a>
+    <a href="{{ url_for('history') }}" class="btn-secondary">View History</a>
+    <a href="{{ url_for('alerts') }}" class="btn-secondary">AI Reports</a>
+  </div>
+
+</div>
+
+<script>
+  // Animate improvement bar on load
+  window.addEventListener("load", () => {
+    const bar = document.getElementById("improvBar");
+    if (bar) {
+      setTimeout(() => {
+        bar.style.width = "{{ improvement }}%";
+      }, 300);
+    }
+  });
+</script>
+
+</body>
+</html>

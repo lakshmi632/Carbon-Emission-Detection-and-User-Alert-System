@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack — Select Vehicle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-base:       #080d14;
+            --bg-surface:    #0d1520;
+            --bg-card:       #111b2a;
+            --border:        rgba(0,210,180,0.12);
+            --border-bright: rgba(0,210,180,0.38);
+            --cyan:          #00d2b4;
+            --cyan-dim:      rgba(0,210,180,0.10);
+            --amber:         #f59e0b;
+            --amber-dim:     rgba(245,158,11,0.10);
+            --blue:          #3b82f6;
+            --blue-dim:      rgba(59,130,246,0.10);
+            --red:           #ef4444;
+            --red-dim:       rgba(239,68,68,0.10);
+            --green:         #22c55e;
+            --text-primary:  #e8f0f7;
+            --text-secondary:#7a9ab5;
+            --text-muted:    #3d5a74;
+            --font-display:  'Rajdhani', sans-serif;
+            --font-body:     'DM Sans', sans-serif;
+            --font-mono:     'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-base);
+            font-family: var(--font-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Grid background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,210,180,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,210,180,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: -200px; left: -200px;
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, rgba(0,210,180,0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Topbar ── */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 36px;
+            background: rgba(8,13,20,0.9);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px;
+        }
+
+        .brand-name {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--text-primary);
+        }
+
+        .brand-name span { color: var(--cyan); }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .status-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%,100% { opacity: 1; }
+            50%      { opacity: 0.4; }
+        }
+
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 5px 14px 5px 6px;
+        }
+
+        .user-avatar {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #080d14;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 13px;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .logout-btn:hover {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 13px;
+            padding: 7px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            border-color: var(--border-bright);
+            color: var(--cyan);
+        }
+
+        /* ── Page wrapper ── */
+        .page-wrap {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 64px 36px 80px;
+        }
+
+        /* ── Page header ── */
+        .page-header {
+            text-align: center;
+            margin-bottom: 56px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .page-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .page-eyebrow::before,
+        .page-eyebrow::after {
+            content: '';
+            display: inline-block;
+            width: 28px;
+            height: 1px;
+            background: var(--border-bright);
+        }
+
+        .page-title {
+            font-family: var(--font-display);
+            font-size: clamp(32px, 5vw, 50px);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 1.1;
+            margin-bottom: 14px;
+        }
+
+        .page-title span { color: var(--cyan); }
+
+        .page-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 300;
+            max-width: 480px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        /* ── Vehicle grid ── */
+        .vehicle-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 52px;
+        }
+
+        /* ── Vehicle card ── */
+        .vehicle-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 40px 28px 32px;
+            text-decoration: none;
+            color: var(--text-primary);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(.4,0,.2,1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        /* Colored top accent — set per card */
+        .vehicle-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .vehicle-card:hover::before { opacity: 1; }
+
+        /* Hover glow overlay */
+        .vehicle-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .vehicle-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 48px rgba(0,0,0,0.35);
+        }
+
+        .vehicle-card:hover::after { opacity: 1; }
+
+        /* ── Card: Car ── */
+        .card-car::before { background: linear-gradient(90deg, var(--cyan), transparent); }
+        .card-car::after  { background: radial-gradient(ellipse at top, rgba(0,210,180,0.05), transparent 70%); }
+        .card-car:hover   { border-color: rgba(0,210,180,0.4); }
+
+        /* ── Card: Bike ── */
+        .card-bike::before { background: linear-gradient(90deg, var(--amber), transparent); }
+        .card-bike::after  { background: radial-gradient(ellipse at top, rgba(245,158,11,0.05), transparent 70%); }
+        .card-bike:hover   { border-color: rgba(245,158,11,0.4); }
+
+        /* ── Card: Heavy ── */
+        .card-heavy::before { background: linear-gradient(90deg, var(--blue), transparent); }
+        .card-heavy::after  { background: radial-gradient(ellipse at top, rgba(59,130,246,0.05), transparent 70%); }
+        .card-heavy:hover   { border-color: rgba(59,130,246,0.4); }
+
+        /* ── Icon bubble ── */
+        .card-icon-wrap {
+            position: relative;
+            z-index: 1;
+            width: 90px; height: 90px;
+            border-radius: 22px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            margin-bottom: 24px;
+            transition: all 0.3s;
+        }
+
+        .card-car   .card-icon-wrap { background: var(--cyan-dim); }
+        .card-bike  .card-icon-wrap { background: var(--amber-dim); }
+        .card-heavy .card-icon-wrap { background: var(--blue-dim); }
+
+        .card-car:hover   .card-icon-wrap { border-color: rgba(0,210,180,0.4);   box-shadow: 0 0 24px rgba(0,210,180,0.15); }
+        .card-bike:hover  .card-icon-wrap { border-color: rgba(245,158,11,0.4);  box-shadow: 0 0 24px rgba(245,158,11,0.15); }
+        .card-heavy:hover .card-icon-wrap { border-color: rgba(59,130,246,0.4);  box-shadow: 0 0 24px rgba(59,130,246,0.15); }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-car   .card-title { color: var(--cyan); }
+        .card-bike  .card-title { color: var(--amber); }
+        .card-heavy .card-title { color: var(--blue); }
+
+        .card-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 300;
+            line-height: 1.65;
+            margin-bottom: 28px;
+            position: relative;
+            z-index: 1;
+            max-width: 200px;
+        }
+
+        /* ── Tag pills ── */
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 7px;
+            margin-bottom: 28px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tag {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        /* ── Arrow CTA ── */
+        .card-cta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 10px 22px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            transition: all 0.25s;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-car   .card-cta { color: var(--cyan);  }
+        .card-bike  .card-cta { color: var(--amber); }
+        .card-heavy .card-cta { color: var(--blue);  }
+
+        .card-car:hover   .card-cta { background: var(--cyan-dim);  border-color: rgba(0,210,180,0.3); }
+        .card-bike:hover  .card-cta { background: var(--amber-dim); border-color: rgba(245,158,11,0.3); }
+        .card-heavy:hover .card-cta { background: var(--blue-dim);  border-color: rgba(59,130,246,0.3); }
+
+        .cta-arrow {
+            transition: transform 0.2s;
+        }
+
+        .vehicle-card:hover .cta-arrow { transform: translateX(4px); }
+
+        /* ── Info strip ── */
+        .info-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            animation: fadeUp 0.6s ease 0.3s both;
+        }
+
+        .info-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .info-icon {
+            width: 36px; height: 36px;
+            border-radius: 9px;
+            background: var(--cyan-dim);
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--cyan);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .info-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+        .info-text strong { color: var(--text-primary); font-weight: 500; display: block; margin-bottom: 1px; }
+
+        /* ── Animations ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .d1 { animation-delay: 0.08s; }
+        .d2 { animation-delay: 0.18s; }
+        .d3 { animation-delay: 0.28s; }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            .vehicle-grid { grid-template-columns: 1fr; max-width: 420px; margin-left: auto; margin-right: auto; }
+            .info-strip   { grid-template-columns: 1fr; }
+            .topbar       { padding: 12px 20px; }
+            .page-wrap    { padding: 44px 20px 60px; }
+        }
+
+        @media (max-width: 560px) {
+            .system-status { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══ TOPBAR ══ -->
+    <nav class="topbar">
+        <a href="/dashboard" class="brand">
+            <div class="brand-icon">🌿</div>
+            <div class="brand-name">Eco<span>Track</span></div>
+        </a>
+
+        <div class="topbar-right">
+            <div class="system-status">
+                <div class="status-dot"></div>
+                ML ENGINE READY
+            </div>
+
+            <a href="{{ url_for('dashboard') }}" class="back-btn">
+                <i class="fa-solid fa-arrow-left"></i> Dashboard
+            </a>
+
+            <div class="user-chip">
+                <div class="user-avatar">
+                    {{ session.get('username', 'U')[0] | upper }}
+                </div>
+                <span class="user-name">{{ session.get('username', 'User') }}</span>
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </a>
+        </div>
+    </nav>
+
+    <div class="page-wrap">
+
+        <!-- ── Page Header ── -->
+        <div class="page-header">
+            <div class="page-eyebrow">CO₂ Prediction</div>
+            <h1 class="page-title">Select Your<br><span>Vehicle Type</span></h1>
+            <p class="page-desc">
+                Choose the vehicle category below to begin your
+                AI-powered carbon emission analysis.
+            </p>
+        </div>
+
+        <!-- ── Vehicle Cards ── -->
+        <div class="vehicle-grid">
+
+            <!-- Car -->
+            <a href="{{ url_for('vehicle_form', vehicle_type='car') }}" class="vehicle-card card-car d1">
+                <div class="card-icon-wrap">🚗</div>
+                <div class="card-title">Car</div>
+                <p class="card-desc">
+                    Passenger vehicles including sedans, SUVs, and hatchbacks.
+                </p>
+                <div class="card-tags">
+                    <span class="tag">Petrol</span>
+                    <span class="tag">Diesel</span>
+                    <span class="tag">Hybrid</span>
+                </div>
+                <div class="card-cta">
+                    Analyse Car
+                    <i class="fa-solid fa-arrow-right cta-arrow"></i>
+                </div>
+            </a>
+
+            <!-- Bike -->
+            <a href="{{ url_for('vehicle_form', vehicle_type='bike') }}" class="vehicle-card card-bike d2">
+                <div class="card-icon-wrap">🏍️</div>
+                <div class="card-title">Motorcycle</div>
+                <p class="card-desc">
+                    Motorcycles and scooters — manual, automatic and semi-automatic.
+                </p>
+                <div class="card-tags">
+                    <span class="tag">2-Wheeler</span>
+                    <span class="tag">Scooter</span>
+                    <span class="tag">Sport</span>
+                </div>
+                <div class="card-cta">
+                    Analyse Bike
+                    <i class="fa-solid fa-arrow-right cta-arrow"></i>
+                </div>
+            </a>
+
+            <!-- Heavy -->
+            <a href="{{ url_for('vehicle_form', vehicle_type='heavy') }}" class="vehicle-card card-heavy d3">
+                <div class="card-icon-wrap">🚛</div>
+                <div class="card-title">Heavy Vehicle</div>
+                <p class="card-desc">
+                    Trucks, buses and commercial diesel transport vehicles.
+                </p>
+                <div class="card-tags">
+                    <span class="tag">Truck</span>
+                    <span class="tag">Bus</span>
+                    <span class="tag">Diesel</span>
+                </div>
+                <div class="card-cta">
+                    Analyse Heavy
+                    <i class="fa-solid fa-arrow-right cta-arrow"></i>
+                </div>
+            </a>
+
+        </div>
+
+        <!-- ── Info Strip ── -->
+        <div class="info-strip">
+            <div class="info-card">
+                <div class="info-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div class="info-text">
+                    <strong>Instant Results</strong>
+                    Predictions returned in under a second
+                </div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon"><i class="fa-solid fa-database"></i></div>
+                <div class="info-text">
+                    <strong>Real-World Data</strong>
+                    Models trained on thousands of vehicles
+                </div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon"><i class="fa-solid fa-file-waveform"></i></div>
+                <div class="info-text">
+                    <strong>Full AI Report</strong>
+                    Priority level, tips & improvement score
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /page-wrap -->
+
+</body>
+</html>

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Emission Analysis | Emission Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --green:       #00e676;
+  --green-dim:   #00c853;
+  --green-glow:  rgba(0,230,118,0.15);
+  --amber:       #ffab00;
+  --amber-glow:  rgba(255,171,0,0.12);
+  --red:         #ff5252;
+  --red-glow:    rgba(255,82,82,0.12);
+  --blue:        #40c4ff;
+  --bg:          #070e17;
+  --bg2:         #0d1a2a;
+  --bg3:         #112236;
+  --border:      rgba(255,255,255,0.07);
+  --border-lit:  rgba(0,230,118,0.3);
+  --text:        #e8f4f0;
+  --muted:       rgba(232,244,240,0.45);
+  --mono:        'Space Mono', monospace;
+  --sans:        'DM Sans', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,230,118,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,230,118,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(7,14,23,0.88);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+}
+
+.navbar {
+  max-width: 1100px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+.brand-name {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--green);
+  letter-spacing: 0.05em;
+}
+
+.nav-actions { display: flex; align-items: center; gap: 12px; }
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 13px;
+}
+
+.avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green-dim), var(--blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bg);
+}
+
+.btn-logout {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s, border-color 0.2s;
+}
+.btn-logout:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+
+/* ── BREADCRUMB ── */
+.breadcrumb {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px 32px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  position: relative;
+  z-index: 1;
+}
+.breadcrumb a { color: var(--green-dim); text-decoration: none; }
+.breadcrumb a:hover { color: var(--green); }
+.breadcrumb span { opacity: 0.4; }
+
+/* ── WRAPPER ── */
+.wrapper {
+  max-width: 860px;
+  margin: auto;
+  padding: 32px 32px 80px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── HERO ── */
+.hero {
+  background: var(--bg2);
+  border-radius: 20px;
+  overflow: hidden;
+  animation: fadeUp 0.5s ease both;
+  border: 1px solid
+    {% if status == 'Low' %}rgba(0,230,118,0.35)
+    {% elif status == 'Moderate' %}rgba(255,171,0,0.35)
+    {% else %}rgba(255,82,82,0.35){% endif %};
+  box-shadow: 0 0 60px
+    {% if status == 'Low' %}rgba(0,230,118,0.07)
+    {% elif status == 'Moderate' %}rgba(255,171,0,0.07)
+    {% else %}rgba(255,82,82,0.07){% endif %};
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 26px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vehicle-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vehicle-name {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.priority-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 5px 14px;
+  border-radius: 100px;
+}
+.priority-stable   { background: var(--green-glow); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+.priority-warning  { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(255,171,0,0.3); }
+.priority-critical { background: var(--red-glow);   color: var(--red);   border: 1px solid rgba(255,82,82,0.3); }
+
+.hero-body {
+  padding: 48px 28px 36px;
+  text-align: center;
+}
+
+.co2-display {
+  font-family: var(--mono);
+  font-size: clamp(52px, 10vw, 80px);
+  font-weight: 700;
+  line-height: 1;
+  color:
+    {% if status == 'Low' %}var(--green)
+    {% elif status == 'Moderate' %}var(--amber)
+    {% else %}var(--red){% endif %};
+  text-shadow: 0 0 40px
+    {% if status == 'Low' %}var(--green-glow)
+    {% elif status == 'Moderate' %}var(--amber-glow)
+    {% else %}var(--red-glow){% endif %};
+  margin-bottom: 6px;
+  animation: pop 0.8s ease both;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.co2-unit {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  margin-bottom: 20px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 100px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.chip-low      { background: var(--green-glow); color: var(--green); border: 1px solid rgba(0,230,118,0.35); }
+.chip-moderate { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(255,171,0,0.35); }
+.chip-high     { background: var(--red-glow);   color: var(--red);   border: 1px solid rgba(255,82,82,0.35); }
+
+/* improvement bar */
+.improve-wrap {
+  margin-top: 28px;
+  padding: 0 20px;
+}
+
+.improve-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+.improve-track {
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 100px;
+  overflow: hidden;
+}
+
+.improve-fill {
+  height: 100%;
+  border-radius: 100px;
+  background: linear-gradient(90deg, var(--green-dim), var(--amber));
+  box-shadow: 0 0 10px rgba(0,230,118,0.4);
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ── SECTION CARDS ── */
+.section-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: fadeUp 0.5s ease both;
+  transition: border-color 0.3s;
+}
+.section-card:hover { border-color: rgba(255,255,255,0.13); }
+.section-card:nth-child(2) { animation-delay: 0.10s; }
+.section-card:nth-child(3) { animation-delay: 0.18s; }
+.section-card:nth-child(4) { animation-delay: 0.26s; }
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+
+.sec-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.sec-icon.blue  { background: rgba(64,196,255,0.12); }
+.sec-icon.green { background: var(--green-glow); }
+.sec-icon.amber { background: var(--amber-glow); }
+
+.sec-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sec-body { padding: 22px; }
+
+/* explanation list */
+.expl-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expl-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(232,244,240,0.75);
+  padding: 12px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.expl-list li::before {
+  content: '›';
+  color: var(--blue);
+  font-size: 18px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+/* suggestions list */
+.sugg-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: sugg;
+}
+
+.sugg-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(232,244,240,0.75);
+  padding: 12px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  counter-increment: sugg;
+}
+
+.sugg-list li::before {
+  content: counter(sugg, decimal-leading-zero);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--green);
+  flex-shrink: 0;
+  margin-top: 2px;
+  opacity: 0.7;
+}
+
+/* impact box */
+.impact-box {
+  background: var(--bg3);
+  border: 1px dashed rgba(255,171,0,0.25);
+  border-radius: 12px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: rgba(232,244,240,0.7);
+}
+
+.impact-box strong {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* ── ACTIONS ── */
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: opacity 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-primary:hover { opacity: 0.85; }
+
+.btn-secondary {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s, border-color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-secondary:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+@media (max-width: 640px) {
+  .navbar, .breadcrumb, .wrapper { padding-left: 16px; padding-right: 16px; }
+  .co2-display { font-size: 56px; }
+  .improve-wrap { padding: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <nav class="navbar">
+    <a href="{{ url_for('dashboard') }}" class="brand">
+      <div class="brand-dot"></div>
+      <span class="brand-name">EMISSION_MONITOR</span>
+    </a>
+    <div class="nav-actions">
+      <div class="chip">
+        <div class="avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+        <span>{{ session.get('username', 'User') }}</span>
+      </div>
+      <a href="{{ url_for('logout') }}" class="btn-logout">LOGOUT</a>
+    </div>
+  </nav>
+</header>
+
+<!-- ── BREADCRUMB ── -->
+<div class="breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <a href="{{ url_for('vehicle_select') }}">Predict</a>
+  <span>/</span>
+  <span>AI Analysis</span>
+</div>
+
+<!-- ── CONTENT ── -->
+<div class="wrapper">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        {% if vehicle_type is defined and make is defined %}
+          <div class="vehicle-label">Vehicle · {{ vehicle_type | upper }}</div>
+          <div class="vehicle-name">{{ make }} {{ model }}</div>
+        {% else %}
+          <div class="vehicle-label">AI Emission Analysis</div>
+        {% endif %}
+      </div>
+      {% if priority is defined %}
+      <div class="priority-badge
+        {% if priority == 'CRITICAL' %} priority-critical
+        {% elif priority == 'WARNING' %} priority-warning
+        {% else %} priority-stable{% endif %}">
+        {{ priority }}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="hero-body">
+      <div class="co2-display">{{ co2 }}</div>
+      <div class="co2-unit">g/km CO₂</div>
+
+      <div class="status-chip
+        {% if status == 'Low' %} chip-low
+        {% elif status == 'Moderate' %} chip-moderate
+        {% else %} chip-high{% endif %}">
+        <span>{% if status == 'Low' %}✅{% elif status == 'Moderate' %}⚠️{% else %}🔴{% endif %}</span>
+        {{ status }} Emission
+      </div>
+
+      {% if improvement is defined and improvement and improvement > 0 %}
+      <div class="improve-wrap">
+        <div class="improve-label">
+          <span>IMPROVEMENT POTENTIAL</span>
+          <span>{{ improvement }}%</span>
+        </div>
+        <div class="improve-track">
+          <div class="improve-fill" id="improvBar" style="width:0%"></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- EXPLANATION -->
+  <div class="section-card">
+    <div class="sec-head">
+      <div class="sec-icon blue">🔬</div>
+      <div class="sec-title">Detailed Explanation</div>
+    </div>
+    <div class="sec-body">
+      <ul class="expl-list">
+        {% if explanation is iterable and explanation is not string %}
+          {% for e in explanation %}
+            <li>{{ e }}</li>
+          {% endfor %}
+        {% else %}
+          <li>{{ explanation }}</li>
+        {% endif %}
+      </ul>
+
+      <!-- Environmental impact derived from status -->
+      <div class="impact-box" style="margin-top:16px;">
+        <strong>ENVIRONMENTAL IMPACT</strong>
+        {% if status == 'Low' %}
+          This vehicle is operating within healthy emission limits. CO₂ output at this level has minimal atmospheric impact and aligns with sustainable transport standards.
+        {% elif status == 'Moderate' %}
+          Moderate CO₂ levels contribute to cumulative greenhouse gas buildup. Reducing emissions in this range can meaningfully lower your annual carbon footprint.
+        {% else %}
+          High CO₂ output significantly increases your environmental footprint. Immediate action can prevent long-term damage and reduce climate impact substantially.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- SUGGESTIONS -->
+  <div class="section-card">
+    <div class="sec-head">
+      <div class="sec-icon green">💡</div>
+      <div class="sec-title">Personalized Reduction Strategies</div>
+    </div>
+    <div class="sec-body">
+      <ul class="sugg-list">
+        {% if suggestions is iterable and suggestions is not string %}
+          {% for tip in suggestions %}
+            <li>{{ tip }}</li>
+          {% endfor %}
+        {% else %}
+          <li>{{ suggestions }}</li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <a href="{{ url_for('dashboard') }}" class="btn-primary">← Dashboard</a>
+    <a href="{{ url_for('vehicle_select') }}" class="btn-secondary">New Prediction →</a>
+    <a href="{{ url_for('history') }}" class="btn-secondary">View History</a>
+    <a href="{{ url_for('alerts') }}" class="btn-secondary">AI Reports</a>
+  </div>
+
+</div>
+
+<script>
+  window.addEventListener("load", () => {
+    const bar = document.getElementById("improvBar");
+    if (bar) {
+      setTimeout(() => {
+        bar.style.width = "{{ improvement if improvement is defined else 0 }}%";
+      }, 300);
+    }
+  });
+</script>
+
+</body>
+</html>

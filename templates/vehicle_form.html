@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack — {{ vehicle_type|capitalize }} Prediction</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-base:       #080d14;
+            --bg-card:       #111b2a;
+            --bg-input:      rgba(255,255,255,0.04);
+            --border:        rgba(0,210,180,0.12);
+            --border-bright: rgba(0,210,180,0.38);
+            --cyan:          #00d2b4;
+            --cyan-dim:      rgba(0,210,180,0.10);
+            --amber:         #f59e0b;
+            --amber-dim:     rgba(245,158,11,0.10);
+            --blue:          #3b82f6;
+            --blue-dim:      rgba(59,130,246,0.10);
+            --red:           #ef4444;
+            --green:         #22c55e;
+            --text-primary:  #e8f0f7;
+            --text-secondary:#7a9ab5;
+            --text-muted:    #3d5a74;
+            --font-display:  'Rajdhani', sans-serif;
+            --font-body:     'DM Sans', sans-serif;
+            --font-mono:     'JetBrains Mono', monospace;
+
+            /* Dynamic accent — overridden per vehicle type via JS */
+            --accent:        var(--cyan);
+            --accent-dim:    var(--cyan-dim);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-base);
+            font-family: var(--font-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(0,210,180,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,210,180,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none; z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed; top: -200px; left: -200px;
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, rgba(0,210,180,0.05) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ── Topbar ── */
+        .topbar {
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 36px;
+            background: rgba(8,13,20,0.9);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+        }
+
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .brand-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px;
+        }
+        .brand-name { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: 1px; color: var(--text-primary); }
+        .brand-name span { color: var(--cyan); }
+
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+        .status-chip {
+            display: flex; align-items: center; gap: 7px;
+            font-family: var(--font-mono); font-size: 11px;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
+        }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .user-chip {
+            display: flex; align-items: center; gap: 9px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 5px 14px 5px 6px;
+        }
+        .user-avatar {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: #080d14;
+        }
+        .user-name { font-size: 13px; font-weight: 500; }
+
+        .icon-btn {
+            width: 36px; height: 36px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 9px; color: var(--text-secondary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; text-decoration: none; transition: all 0.2s; cursor: pointer;
+        }
+        .icon-btn:hover { border-color: var(--border-bright); color: var(--cyan); }
+        .icon-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+        /* ── Layout ── */
+        .page-wrap {
+            position: relative; z-index: 1;
+            max-width: 1060px; margin: 0 auto;
+            padding: 52px 36px 80px;
+        }
+
+        /* ── Page header ── */
+        .page-header {
+            display: flex; align-items: flex-start;
+            justify-content: space-between; gap: 20px;
+            margin-bottom: 40px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .header-left {}
+        .page-eyebrow {
+            font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px;
+            text-transform: uppercase; margin-bottom: 8px;
+        }
+        .page-title {
+            font-family: var(--font-display); font-size: 40px; font-weight: 700;
+            letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 8px;
+        }
+        .page-desc { font-size: 13px; color: var(--text-secondary); font-weight: 300; }
+
+        .vehicle-badge {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 16px 22px; flex-shrink: 0;
+        }
+        .badge-icon {
+            width: 52px; height: 52px; border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-size: 24px;
+        }
+        .badge-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); letter-spacing: 1.5px; margin-bottom: 3px; }
+        .badge-name  { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+
+        /* ── Two-column layout ── */
+        .form-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        /* ── Section cards ── */
+        .form-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 30px;
+            margin-bottom: 16px;
+            animation: fadeUp 0.5s ease both;
+            position: relative;
+        }
+
+        .form-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            border-radius: 16px 16px 0 0;
+            opacity: 0.6;
+        }
+        .section-identity::before { background: linear-gradient(90deg, var(--cyan), transparent); }
+        .section-specs::before    { background: linear-gradient(90deg, var(--amber), transparent); }
+        .section-fuel::before     { background: linear-gradient(90deg, var(--blue), transparent); }
+
+        .section-header {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 22px;
+        }
+        .section-icon {
+            width: 32px; height: 32px; border-radius: 8px;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+        }
+        .section-identity .section-icon { background: var(--cyan-dim);  color: var(--cyan); }
+        .section-specs    .section-icon { background: var(--amber-dim); color: var(--amber); }
+        .section-fuel     .section-icon { background: var(--blue-dim);  color: var(--blue); }
+
+        .section-title {
+            font-family: var(--font-display); font-size: 16px; font-weight: 600;
+        }
+        .section-line { flex: 1; height: 1px; background: var(--border); }
+        .section-badge {
+            font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px;
+            padding: 3px 8px; border-radius: 4px;
+        }
+        .section-identity .section-badge { background: var(--cyan-dim);  color: var(--cyan); }
+        .section-specs    .section-badge { background: var(--amber-dim); color: var(--amber); }
+        .section-fuel     .section-badge { background: var(--blue-dim);  color: var(--blue); }
+
+        /* ── Form grid ── */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+        .span-2 { grid-column: span 2; }
+
+        /* ── Field ── */
+        .field { display: flex; flex-direction: column; gap: 6px; }
+
+        .field-label {
+            font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px;
+            color: var(--text-muted); text-transform: uppercase;
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        .field-label .required { color: var(--red); font-size: 12px; }
+        .field-label .auto-tag {
+            font-size: 9px; padding: 1px 6px; border-radius: 3px;
+            background: rgba(59,130,246,0.12); color: var(--blue); border: 1px solid rgba(59,130,246,0.2);
+        }
+
+        .field-wrap { position: relative; }
+        .field-icon {
+            position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+            color: var(--text-muted); font-size: 12px; pointer-events: none; transition: color 0.2s;
+        }
+        .field-wrap:focus-within .field-icon { color: var(--cyan); }
+
+        input, select {
+            width: 100%;
+            padding: 11px 13px 11px 36px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: var(--font-body); font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+            appearance: none;
+        }
+
+        input::placeholder { color: var(--text-muted); }
+
+        input:focus, select:focus {
+            border-color: var(--border-bright);
+            background: rgba(0,210,180,0.04);
+            box-shadow: 0 0 0 3px rgba(0,210,180,0.07);
+        }
+
+        input[readonly] {
+            color: var(--text-secondary);
+            cursor: not-allowed;
+            background: rgba(59,130,246,0.04);
+            border-color: rgba(59,130,246,0.15);
+        }
+
+        select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%233d5a74' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; padding-right: 36px; }
+        select option { background: #111b2a; color: var(--text-primary); }
+
+        .field-hint { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+
+        /* ── Auto-calc indicator ── */
+        .calc-badge {
+            display: flex; align-items: center; gap: 5px;
+            font-family: var(--font-mono); font-size: 10px;
+            color: var(--blue); background: var(--blue-dim);
+            border: 1px solid rgba(59,130,246,0.2);
+            border-radius: 4px; padding: 2px 7px;
+            margin-top: 4px; width: fit-content;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+        .side-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 22px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .side-title {
+            font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px;
+            color: var(--text-muted); text-transform: uppercase; margin-bottom: 14px;
+        }
+
+        /* Fuel preview */
+        .fuel-preview {
+            display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .fuel-row {
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .fuel-label { font-size: 12px; color: var(--text-secondary); }
+        .fuel-value {
+            font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.04);
+            padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+            min-width: 70px; text-align: right;
+        }
+
+        .fuel-value.highlight { color: var(--cyan); border-color: rgba(0,210,180,0.2); background: var(--cyan-dim); }
+
+        .fuel-bar-row { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+        .fuel-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+        .fuel-bar-track { height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+        .fuel-bar-fill  { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--cyan), #00897b); width: 0%; transition: width 0.5s ease; }
+
+        /* Tips card */
+        .tip-list { display: flex; flex-direction: column; gap: 10px; }
+        .tip-item { display: flex; gap: 10px; align-items: flex-start; }
+        .tip-dot {
+            width: 20px; height: 20px; border-radius: 50%;
+            background: var(--cyan-dim); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px; color: var(--cyan); flex-shrink: 0; margin-top: 1px;
+        }
+        .tip-text { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+        /* ── Submit button ── */
+        .submit-wrap {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 24px 30px;
+            display: flex; align-items: center; justify-content: space-between; gap: 20px;
+            margin-top: 4px;
+            animation: fadeUp 0.5s ease 0.3s both;
+        }
+
+        .submit-info { font-size: 13px; color: var(--text-secondary); font-weight: 300; }
+        .submit-info strong { color: var(--text-primary); font-weight: 500; display: block; margin-bottom: 2px; }
+
+        .btn-predict {
+            display: flex; align-items: center; gap: 9px;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            color: #060c14;
+            font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: 0.5px;
+            border: none; border-radius: 10px; cursor: pointer;
+            transition: all 0.25s; white-space: nowrap;
+        }
+
+        .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,210,180,0.35); }
+        .btn-predict:active { transform: translateY(0); }
+
+        /* ── Animations ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .d1{animation-delay:0.05s} .d2{animation-delay:0.12s}
+        .d3{animation-delay:0.18s} .d4{animation-delay:0.25s}
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            .form-layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+        @media (max-width: 640px) {
+            .page-wrap { padding: 36px 16px 60px; }
+            .topbar    { padding: 12px 16px; }
+            .form-grid, .form-grid.cols-3 { grid-template-columns: 1fr; }
+            .span-2 { grid-column: span 1; }
+            .page-header { flex-direction: column; }
+            .status-chip { display: none; }
+            .submit-wrap { flex-direction: column; }
+            .btn-predict { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══ TOPBAR ══ -->
+    <nav class="topbar">
+        <a href="/dashboard" class="brand">
+            <div class="brand-icon">🌿</div>
+            <div class="brand-name">Eco<span>Track</span></div>
+        </a>
+        <div class="topbar-right">
+            <div class="status-chip">
+                <div class="status-dot"></div>
+                ML ENGINE READY
+            </div>
+            <a href="{{ url_for('vehicle_select') }}" class="icon-btn" title="Back to vehicle selection">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+            <div class="user-chip">
+                <div class="user-avatar">{{ session.get('username', 'U')[0] | upper }}</div>
+                <span class="user-name">{{ session.get('username', 'User') }}</span>
+            </div>
+            <a href="{{ url_for('logout') }}" class="icon-btn danger" title="Logout">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </a>
+        </div>
+    </nav>
+
+    <div class="page-wrap">
+
+        <!-- Page header -->
+        <div class="page-header">
+            <div class="header-left">
+                <div class="page-eyebrow" id="eyebrow" style="color:var(--cyan)">// CO₂ Prediction</div>
+                <div class="page-title">{{ vehicle_type | capitalize }} <span style="color:var(--cyan)">Emission</span> Analysis</div>
+                <div class="page-desc">Fill in your vehicle details to receive an AI-powered CO₂ prediction.</div>
+            </div>
+            <div class="vehicle-badge">
+                <div class="badge-icon" id="badgeIcon" style="background:var(--cyan-dim)">
+                    {% if vehicle_type == 'car' %}🚗{% elif vehicle_type == 'bike' %}🏍️{% else %}🚛{% endif %}
+                </div>
+                <div>
+                    <div class="badge-label">VEHICLE TYPE</div>
+                    <div class="badge-name" id="badgeName">{{ vehicle_type | upper }}</div>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('predict', vehicle_type=vehicle_type) }}">
+        <div class="form-layout">
+
+            <!-- ── MAIN FORM ── -->
+            <div>
+
+                <!-- Section 1: Identity -->
+                <div class="form-section section-identity d1">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-id-card"></i></div>
+                        <div class="section-title">Vehicle Identity</div>
+                        <div class="section-line"></div>
+                        <div class="section-badge">STEP 01</div>
+                    </div>
+
+                    <div class="form-grid">
+                        <!-- Vehicle number -->
+                        <div class="field">
+                            <label class="field-label">
+                                Registered Vehicle <span class="required">*</span>
+                            </label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-car-side field-icon"></i>
+                                <select name="vehicle_id" id="vehicle_id" onchange="loadVehicleDetails()" required>
+                                    <option value="">Select your vehicle</option>
+                                    {% for v in vehicles %}
+                                    <option value="{{ v[0] }}">{{ v[1] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="field-hint"><i class="fa-solid fa-circle-info"></i> Selecting a vehicle auto-fills its saved specs</div>
+                        </div>
+
+                        <!-- Fuel type -->
+                        <div class="field">
+                            <label class="field-label">
+                                Fuel Type <span class="required">*</span>
+                            </label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-gas-pump field-icon"></i>
+                                <select name="fuel_type" id="fuel_type" required>
+                                    {% for f in fuels %}
+                                    {% if f != 'E' %}
+                                    <option value="{{ f }}">
+                                        {% if f == 'D' %}Diesel
+                                        {% elif f == 'X' %}Regular Petrol
+                                        {% elif f == 'Z' %}Premium Petrol
+                                        {% else %}{{ f }}{% endif %}
+                                    </option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Make -->
+                        <div class="field">
+                            <label class="field-label">Make <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-building field-icon"></i>
+                                <select id="make" name="make" onchange="updateModels()" required>
+                                    <option value="">Select manufacturer</option>
+                                    {% for m in makes %}
+                                    <option value="{{ m }}">{{ m }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Model -->
+                        <div class="field">
+                            <label class="field-label">Model <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-tag field-icon"></i>
+                                <select id="model" name="model" required>
+                                    <option value="">Select model</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Engine Specs -->
+                <div class="form-section section-specs d2">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-gears"></i></div>
+                        <div class="section-title">Engine Specifications</div>
+                        <div class="section-line"></div>
+                        <div class="section-badge">STEP 02</div>
+                    </div>
+
+                    <div class="form-grid cols-3">
+                        <!-- Engine size -->
+                        <div class="field">
+                            <label class="field-label">Engine Size <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-circle-dot field-icon"></i>
+                                <input type="number" step="0.1" min="0.1" max="10"
+                                    name="engine_size" id="engine_size"
+                                    placeholder="e.g. 2.0" required>
+                            </div>
+                            <div class="field-hint">In litres (L)</div>
+                        </div>
+
+                        <!-- Cylinders -->
+                        <div class="field">
+                            <label class="field-label">Cylinders <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-layer-group field-icon"></i>
+                                <input type="number" min="1" max="16"
+                                    name="cylinders" id="cylinders"
+                                    placeholder="e.g. 4" required>
+                            </div>
+                            <div class="field-hint">Number of cylinders</div>
+                        </div>
+
+                        <!-- Vehicle age -->
+                        <div class="field">
+                            <label class="field-label">Vehicle Age <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-calendar field-icon"></i>
+                                <input type="number" min="0" max="50"
+                                    name="vehicle_age"
+                                    placeholder="e.g. 5" required>
+                            </div>
+                            <div class="field-hint">In years</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Fuel Consumption -->
+                <div class="form-section section-fuel d3">
+                    <div class="section-header">
+                        <div class="section-icon"><i class="fa-solid fa-droplet"></i></div>
+                        <div class="section-title">Fuel Consumption</div>
+                        <div class="section-line"></div>
+                        <div class="section-badge">STEP 03</div>
+                    </div>
+
+                    <div class="form-grid">
+                        <!-- City -->
+                        <div class="field">
+                            <label class="field-label">City Consumption <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-city field-icon"></i>
+                                <input type="number" step="0.1" min="0"
+                                    name="fuel_consumption_city" id="fuel_city"
+                                    placeholder="e.g. 11.2" required>
+                            </div>
+                            <div class="field-hint">Litres per 100 km</div>
+                        </div>
+
+                        <!-- Highway -->
+                        <div class="field">
+                            <label class="field-label">Highway Consumption <span class="required">*</span></label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-road field-icon"></i>
+                                <input type="number" step="0.1" min="0"
+                                    name="fuel_consumption_hwy" id="fuel_hwy"
+                                    placeholder="e.g. 8.4" required>
+                            </div>
+                            <div class="field-hint">Litres per 100 km</div>
+                        </div>
+
+                        <!-- Combined (auto) -->
+                        <div class="field">
+                            <label class="field-label">
+                                Combined <span class="auto-tag">AUTO</span>
+                            </label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-calculator field-icon"></i>
+                                <input type="number" step="0.01"
+                                    name="fuel_consumption_combined" id="fuel_combined"
+                                    placeholder="Auto-calculated" readonly required>
+                            </div>
+                            <div class="calc-badge"><i class="fa-solid fa-bolt"></i> 55% city + 45% highway</div>
+                        </div>
+
+                        <!-- Mileage (auto) -->
+                        <div class="field">
+                            <label class="field-label">
+                                Mileage (km/L) <span class="auto-tag">AUTO</span>
+                            </label>
+                            <div class="field-wrap">
+                                <i class="fa-solid fa-gauge-high field-icon"></i>
+                                <input type="number" step="0.01"
+                                    name="mileage" id="mileage"
+                                    placeholder="Auto-calculated" readonly required>
+                            </div>
+                            <div class="calc-badge"><i class="fa-solid fa-bolt"></i> Derived from combined</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="submit-wrap d4">
+                    <div class="submit-info">
+                        <strong>Ready to Analyse?</strong>
+                        Your data will be processed by the ML model and an AI report generated instantly.
+                    </div>
+                    <button type="submit" class="btn-predict">
+                        <i class="fa-solid fa-rocket"></i>
+                        Predict CO₂ Emission
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- ── SIDEBAR ── -->
+            <div class="sidebar">
+
+                <!-- Live fuel preview -->
+                <div class="side-card">
+                    <div class="side-title">// Fuel Preview</div>
+                    <div class="fuel-preview">
+                        <div class="fuel-row">
+                            <span class="fuel-label">City</span>
+                            <span class="fuel-value" id="prev-city">—</span>
+                        </div>
+                        <div class="fuel-row">
+                            <span class="fuel-label">Highway</span>
+                            <span class="fuel-value" id="prev-hwy">—</span>
+                        </div>
+                        <div class="fuel-row">
+                            <span class="fuel-label">Combined</span>
+                            <span class="fuel-value highlight" id="prev-combined">—</span>
+                        </div>
+                        <div class="fuel-row">
+                            <span class="fuel-label">Mileage</span>
+                            <span class="fuel-value highlight" id="prev-mileage">—</span>
+                        </div>
+                    </div>
+
+                    <div class="fuel-bar-row" style="margin-top:16px">
+                        <div class="fuel-bar-label">
+                            <span>Efficiency</span>
+                            <span id="eff-pct">0%</span>
+                        </div>
+                        <div class="fuel-bar-track">
+                            <div class="fuel-bar-fill" id="eff-bar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tips -->
+                <div class="side-card">
+                    <div class="side-title">// Input Tips</div>
+                    <div class="tip-list">
+                        <div class="tip-item">
+                            <div class="tip-dot"><i class="fa-solid fa-check"></i></div>
+                            <div class="tip-text">Select your registered vehicle to auto-fill saved specs.</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot"><i class="fa-solid fa-check"></i></div>
+                            <div class="tip-text">Combined fuel and mileage are calculated automatically.</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot"><i class="fa-solid fa-check"></i></div>
+                            <div class="tip-text">Use real-world figures from your vehicle manual or logbook.</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot"><i class="fa-solid fa-check"></i></div>
+                            <div class="tip-text">Vehicle age affects emission estimates — enter accurately.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emission thresholds -->
+                <div class="side-card">
+                    <div class="side-title">// Emission Thresholds</div>
+                    <div class="tip-list">
+                        {% if vehicle_type == 'car' %}
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:var(--green-dim,rgba(34,197,94,0.1));color:#22c55e;border-color:rgba(34,197,94,0.2)"><i class="fa-solid fa-leaf"></i></div>
+                            <div class="tip-text"><strong style="color:#22c55e">Low</strong> — under 120 g/km</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.2)"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="tip-text"><strong style="color:var(--amber)">Moderate</strong> — 120–180 g/km</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:var(--red-dim,rgba(239,68,68,0.1));color:var(--red);border-color:rgba(239,68,68,0.2)"><i class="fa-solid fa-circle-exclamation"></i></div>
+                            <div class="tip-text"><strong style="color:var(--red)">High</strong> — above 180 g/km</div>
+                        </div>
+                        {% elif vehicle_type == 'bike' %}
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:rgba(34,197,94,0.1);color:#22c55e;border-color:rgba(34,197,94,0.2)"><i class="fa-solid fa-leaf"></i></div>
+                            <div class="tip-text"><strong style="color:#22c55e">Low</strong> — under 90 g/km</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.2)"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="tip-text"><strong style="color:var(--amber)">Moderate</strong> — 90–150 g/km</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:rgba(239,68,68,0.1);color:var(--red);border-color:rgba(239,68,68,0.2)"><i class="fa-solid fa-circle-exclamation"></i></div>
+                            <div class="tip-text"><strong style="color:var(--red)">High</strong> — above 150 g/km</div>
+                        </div>
+                        {% else %}
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:rgba(34,197,94,0.1);color:#22c55e;border-color:rgba(34,197,94,0.2)"><i class="fa-solid fa-leaf"></i></div>
+                            <div class="tip-text"><strong style="color:#22c55e">Low</strong> — under 200 g/km</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.2)"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="tip-text"><strong style="color:var(--amber)">Moderate</strong> — 200–350 g/km</div>
+                        </div>
+                        <div class="tip-item">
+                            <div class="tip-dot" style="background:rgba(239,68,68,0.1);color:var(--red);border-color:rgba(239,68,68,0.2)"><i class="fa-solid fa-circle-exclamation"></i></div>
+                            <div class="tip-text"><strong style="color:var(--red)">High</strong> — above 350 g/km</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div><!-- /sidebar -->
+        </div>
+        </form>
+
+    </div><!-- /page-wrap -->
+
+    <script>
+        // ── Make → Model cascade ──
+        const makeModelMap = {{ make_model_map | tojson }};
+
+        function updateModels() {
+            const make   = document.getElementById('make').value;
+            const sel    = document.getElementById('model');
+            sel.innerHTML = '<option value="">Select model</option>';
+            (makeModelMap[make] || []).forEach(m => {
+                const o = document.createElement('option');
+                o.value = o.text = m;
+                sel.appendChild(o);
+            });
+        }
+
+        // ── Auto fuel calculation ──
+        const cityInput     = document.getElementById('fuel_city');
+        const hwyInput      = document.getElementById('fuel_hwy');
+        const combinedInput = document.getElementById('fuel_combined');
+        const mileageInput  = document.getElementById('mileage');
+
+        function calculateFuel() {
+            const city = parseFloat(cityInput.value);
+            const hwy  = parseFloat(hwyInput.value);
+
+            if (!isNaN(city) && !isNaN(hwy) && city > 0 && hwy > 0) {
+                const combined = (0.55 * city) + (0.45 * hwy);
+                const mileage  = 100 / combined;
+
+                combinedInput.value = combined.toFixed(2);
+                mileageInput.value  = mileage.toFixed(2);
+
+                // Update sidebar preview
+                document.getElementById('prev-city').textContent     = city.toFixed(1) + ' L';
+                document.getElementById('prev-hwy').textContent      = hwy.toFixed(1) + ' L';
+                document.getElementById('prev-combined').textContent = combined.toFixed(2) + ' L';
+                document.getElementById('prev-mileage').textContent  = mileage.toFixed(2) + ' km/L';
+
+                // Efficiency bar — clamp mileage 5–30 km/L → 0–100%
+                const pct = Math.min(Math.max(((mileage - 5) / 25) * 100, 0), 100);
+                document.getElementById('eff-bar').style.width = pct.toFixed(0) + '%';
+                document.getElementById('eff-pct').textContent = pct.toFixed(0) + '%';
+
+            } else {
+                combinedInput.value = '';
+                mileageInput.value  = '';
+                ['prev-city','prev-hwy','prev-combined','prev-mileage'].forEach(id => {
+                    document.getElementById(id).textContent = '—';
+                });
+                document.getElementById('eff-bar').style.width = '0%';
+                document.getElementById('eff-pct').textContent = '0%';
+            }
+        }
+
+        cityInput.addEventListener('input', calculateFuel);
+        hwyInput.addEventListener('input', calculateFuel);
+
+        // ── Auto-fill from vehicle record ──
+        function loadVehicleDetails() {
+            const vehicleId = document.getElementById('vehicle_id').value;
+            if (!vehicleId) return;
+
+            fetch(`/api/vehicle/${vehicleId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) return;
+
+                    // Set make then trigger model load
+                    document.getElementById('make').value = data.make || '';
+                    updateModels();
+
+                    setTimeout(() => {
+                        document.getElementById('model').value = data.model || '';
+                    }, 220);
+
+                    document.getElementById('engine_size').value = data.engine_size || '';
+                    document.getElementById('cylinders').value   = data.cylinders   || '';
+
+                    const fuelSel = document.querySelector("select[name='fuel_type']");
+                    if (fuelSel) fuelSel.value = data.fuel_type || '';
+                })
+                .catch(err => console.error('Auto-fill error:', err));
+        }
+    </script>
+
+</body>
+</html>

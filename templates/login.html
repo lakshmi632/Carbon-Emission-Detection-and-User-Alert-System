@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack — Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-base:       #080d14;
+            --bg-card:       #0d1520;
+            --border:        rgba(0,210,180,0.12);
+            --border-bright: rgba(0,210,180,0.4);
+            --cyan:          #00d2b4;
+            --cyan-dim:      rgba(0,210,180,0.10);
+            --cyan-glow:     rgba(0,210,180,0.20);
+            --red:           #ef4444;
+            --red-dim:       rgba(239,68,68,0.12);
+            --green:         #22c55e;
+            --text-primary:  #e8f0f7;
+            --text-secondary:#7a9ab5;
+            --text-muted:    #3d5a74;
+            --font-display:  'Rajdhani', sans-serif;
+            --font-body:     'DM Sans', sans-serif;
+            --font-mono:     'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-base);
+            font-family: var(--font-body);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+
+        /* ── Grid background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,210,180,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,210,180,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+        }
+
+        /* ── Ambient glows ── */
+        .glow-left {
+            position: fixed;
+            top: -180px; left: -180px;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(0,210,180,0.07) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .glow-right {
+            position: fixed;
+            bottom: -200px; right: -200px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(0,137,123,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ── Split layout ── */
+        .page {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            width: min(920px, 95vw);
+            min-height: 540px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+            animation: riseIn 0.6s cubic-bezier(.4,0,.2,1) both;
+        }
+
+        @keyframes riseIn {
+            from { opacity: 0; transform: translateY(24px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0)    scale(1); }
+        }
+
+        /* ── Left panel ── */
+        .left-panel {
+            flex: 1;
+            background: linear-gradient(160deg, #0d1e30 0%, #081420 100%);
+            padding: 52px 44px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-right: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .left-panel::before {
+            content: '';
+            position: absolute;
+            top: -60px; left: -60px;
+            width: 280px; height: 280px;
+            background: radial-gradient(circle, rgba(0,210,180,0.08) 0%, transparent 70%);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px;
+        }
+
+        .brand-name {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .brand-name span { color: var(--cyan); }
+
+        .hero-text {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .hero-title span { color: var(--cyan); }
+
+        .hero-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-weight: 300;
+            max-width: 260px;
+        }
+
+        /* ── Stat pills ── */
+        .stat-pills {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-pill {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0,210,180,0.06);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+        }
+
+        .pill-icon {
+            width: 30px; height: 30px;
+            background: var(--cyan-dim);
+            border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--cyan);
+            font-size: 13px;
+        }
+
+        .pill-text { font-size: 12px; color: var(--text-secondary); }
+        .pill-text strong { color: var(--text-primary); font-weight: 500; }
+
+        /* ── Right panel (form) ── */
+        .right-panel {
+            width: 380px;
+            background: var(--bg-card);
+            padding: 52px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .form-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .form-title {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .form-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 300;
+            margin-bottom: 32px;
+        }
+
+        /* ── Error / Flash ── */
+        .alert-error {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            background: var(--red-dim);
+            border: 1px solid rgba(239,68,68,0.3);
+            color: var(--red);
+            font-size: 12.5px;
+            padding: 11px 14px;
+            border-radius: 9px;
+            margin-bottom: 20px;
+            animation: shake 0.35s ease both;
+        }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25%      { transform: translateX(-5px); }
+            75%      { transform: translateX(5px); }
+        }
+
+        /* ── Form fields ── */
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field-label {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        .field-wrap {
+            position: relative;
+        }
+
+        .field-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 13px;
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+
+        .field-wrap:focus-within .field-icon {
+            color: var(--cyan);
+        }
+
+        .field-wrap input {
+            width: 100%;
+            padding: 12px 14px 12px 38px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .field-wrap input::placeholder { color: var(--text-muted); }
+
+        .field-wrap input:focus {
+            border-color: var(--border-bright);
+            background: rgba(0,210,180,0.05);
+            box-shadow: 0 0 0 3px rgba(0,210,180,0.08);
+        }
+
+        /* Password toggle */
+        .toggle-pw {
+            position: absolute;
+            right: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            transition: color 0.2s;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .toggle-pw:hover { color: var(--cyan); }
+
+        /* ── Submit button ── */
+        .btn-login {
+            width: 100%;
+            padding: 13px;
+            margin-top: 6px;
+            background: linear-gradient(135deg, var(--cyan), #00897b);
+            color: #060c14;
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-login::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0);
+            transition: background 0.2s;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(0,210,180,0.35);
+        }
+
+        .btn-login:hover::after { background: rgba(255,255,255,0.08); }
+
+        .btn-login:active { transform: translateY(0); }
+
+        /* ── Footer link ── */
+        .form-footer {
+            margin-top: 26px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .form-footer a {
+            color: var(--cyan);
+            text-decoration: none;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+
+        .form-footer a:hover { opacity: 0.75; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 24px 0 20px;
+        }
+
+        .divider-line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .divider-text {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .copy {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 28px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Responsive: hide left panel on small screens ── */
+        @media (max-width: 680px) {
+            .left-panel  { display: none; }
+            .right-panel { width: 100%; padding: 40px 28px; }
+            .page        { min-height: auto; border-radius: 16px; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="glow-left"></div>
+    <div class="glow-right"></div>
+
+    <div class="page">
+
+        <!-- ══ LEFT PANEL ══ -->
+        <div class="left-panel">
+            <div class="brand">
+                <div class="brand-icon">🌿</div>
+                <div class="brand-name">Eco<span>Track</span></div>
+            </div>
+
+            <div class="hero-text">
+                <div class="hero-eyebrow">// AI-Powered Platform</div>
+                <div class="hero-title">
+                    Monitor.<br>Predict.<br><span>Reduce.</span>
+                </div>
+                <div class="hero-desc">
+                    Real-time CO₂ emission analysis for cars, bikes, and heavy vehicles — powered by machine learning.
+                </div>
+            </div>
+
+            <div class="stat-pills">
+                <div class="stat-pill">
+                    <div class="pill-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="pill-text"><strong>Real-time</strong> CO₂ predictions</div>
+                </div>
+                <div class="stat-pill">
+                    <div class="pill-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="pill-text"><strong>99.8%</strong> model accuracy</div>
+                </div>
+                <div class="stat-pill">
+                    <div class="pill-icon"><i class="fa-solid fa-chart-line"></i></div>
+                    <div class="pill-text"><strong>AI-driven</strong> alerts & insights</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ RIGHT PANEL ══ -->
+        <div class="right-panel">
+            <div class="form-eyebrow">// Secure Access</div>
+            <div class="form-title">Welcome Back</div>
+            <div class="form-subtitle">Sign in to your EcoTrack account</div>
+
+            <!-- Error message -->
+            {% if error %}
+            <div class="alert-error">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                <div class="alert-error" style="
+                    {% if cat == 'success' %}background:rgba(34,197,94,0.12);border-color:rgba(34,197,94,0.3);color:#22c55e;{% endif %}
+                    {% if cat == 'info'    %}background:rgba(0,210,180,0.10);border-color:rgba(0,210,180,0.3);color:#00d2b4;{% endif %}
+                ">
+                    <i class="fa-solid fa-circle-info"></i> {{ msg }}
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" autocomplete="off">
+
+                <div class="field">
+                    <label class="field-label" for="username">Username</label>
+                    <div class="field-wrap">
+                        <i class="fa-solid fa-user field-icon"></i>
+                        <input
+                            id="username"
+                            type="text"
+                            name="username"
+                            placeholder="Enter your username"
+                            required
+                            autofocus
+                        >
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="password">Password</label>
+                    <div class="field-wrap">
+                        <i class="fa-solid fa-lock field-icon"></i>
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                        >
+                        <button type="button" class="toggle-pw" onclick="togglePw()" id="pwToggle">
+                            <i class="fa-solid fa-eye" id="pwIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-login">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i>&nbsp; Sign In
+                </button>
+            </form>
+
+            <div class="divider">
+                <div class="divider-line"></div>
+                <div class="divider-text">NEW HERE?</div>
+                <div class="divider-line"></div>
+            </div>
+
+            <div class="form-footer">
+                Don't have an account? &nbsp;
+                <a href="{{ url_for('register') }}">Create Account →</a>
+            </div>
+
+            <div class="copy">© 2026 EcoTrack · Emission Intelligence Platform</div>
+        </div>
+
+    </div><!-- /page -->
+
+    <script>
+        function togglePw() {
+            const input = document.getElementById('password');
+            const icon  = document.getElementById('pwIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+    </script>
+</body>
+</html>
