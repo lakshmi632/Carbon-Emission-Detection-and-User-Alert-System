@@ -24,3 +24,45 @@ A full-stack machine learning web application that predicts vehicle carbon ($\te
     ├── Bike_Dataset.csv            # Dataset used for two-wheeler emission modeling
     ├── Car_Dataset.csv             # Dataset used for car emission modeling
     └── Heavy_Vehicle_Dataset.csv   # Dataset used for heavy vehicle emission modeling
+
+## Setup & Installation
+
+### Prerequisites
+- **Python 3.8+** installed on your system
+- **Git** and **Git LFS** (required to download the trained `.pkl` machine learning models)
+
+### 1. Clone the Repository
+    git clone [https://github.com/lakshmi632/Carbon-Emission-Detection-and-User-Alert-System.git](https://github.com/lakshmi632/Carbon-Emission-Detection-and-User-Alert-System.git)
+    cd Carbon-Emission-Detection-and-User-Alert-System
+
+### 2. Pull the Trained Models via Git LFS
+    git lfs install
+    git lfs pull
+
+### 3. Create & Activate a Virtual Environment
+Windows (PowerShell / Command Prompt):
+
+    python -m venv venv
+    venv\Scripts\activate
+macOS / Linux:
+       
+        python3 -m venv venv
+        source venv/bin/activate
+
+### 4. Install Dependencies
+
+    pip install -r requirements.txt
+    (Or install the packages directly: pip install flask scikit-learn pandas numpy joblib)
+
+### 5. Initialize Admin User (Optional)
+Run the admin setup script if you want to create an administrator account to access the admin dashboard:
+
+
+    python makeadmin.py
+### 6. Run the Application
+
+    python app.py
+Once the server starts, open your browser and navigate to:
+
+
+    [http://127.0.0.1:5000](http://127.0.0.1:5000)
